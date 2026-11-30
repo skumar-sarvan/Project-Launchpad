@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Launchpad: proposed workspace (mockup)</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #ffffff; --ink: #18212f; --muted: #667085; --line: #e3e7ee;
+    --brand: #2459d6; --brand-soft: #eaf0ff; --ok: #15803d; --ok-soft: #e7f6ec; --warn: #b45309; --warn-soft: #fff4e0; --bad: #b42318;
+    --radius: 12px; --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 8px 24px rgb(16 24 40 / 6%);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11151c; --panel: #1a2029; --ink: #e8ecf3; --muted: #9aa5b8; --line: #2a3340; --brand: #6c97ff; --brand-soft: #1c2740; --ok: #4ade80; --ok-soft: #14291c; --warn: #fbbf24; --warn-soft: #2d2410; --bad: #f87171; --shadow: none; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .designer { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; padding: .5rem 1rem; background: #111827; color: #cbd5e1; font-size: 13px; }
+  .designer b { color: #fff; margin-right: .5rem; }
+  .designer button { background: #1f2937; border: 1px solid #374151; border-radius: 999px; padding: .15rem .8rem; color: #e5e7eb; }
+  .designer button.on { background: #2459d6; border-color: #2459d6; color: #fff; }
+
+  .top { display: flex; align-items: center; gap: .75rem; padding: .6rem 1rem; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .logo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--brand); color: #fff; font-weight: 700; }
+  .pill { display: flex; align-items: center; gap: .5rem; padding: .3rem .75rem; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); }
+  .pill small { color: var(--muted); }
+  .spacer { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .9rem; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+  .btn:hover { border-color: var(--brand); }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #98a2b3; display: inline-block; }
+  .dot.ok { background: #22c55e; } .dot.warn { background: #f59e0b; }
+
+  .body { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: calc(100vh - 100px); }
+  .rail { padding: 1rem; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; gap: 1.1rem; }
+  .rail h4 { margin: 0 0 .4rem; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; }
+  .page { display: flex; align-items: center; gap: .5rem; padding: .4rem .5rem; border-radius: 8px; }
+  .page:hover { background: var(--bg); }
+  .page .name { flex: 1; } .page code { color: var(--muted); font-size: 12px; }
+  .page .acts { display: none; gap: .25rem; } .page:hover .acts { display: flex; }
+  .page .acts button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 0 .4rem; }
+  .page.on { background: var(--brand-soft); }
+  .tag { font-size: 11px; padding: 0 .4rem; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .facts { font-size: 13px; color: var(--muted); display: grid; gap: .25rem; }
+
+  .main { padding: 2rem 1.5rem 7rem; display: flex; justify-content: center; }
+  .col { width: min(760px, 100%); display: flex; flex-direction: column; gap: 1.1rem; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -.02em; }
+  .lead { margin: 0; color: var(--muted); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .composer { padding: .9rem 1rem .7rem; }
+  .composer textarea { width: 100%; min-height: 84px; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font: inherit; }
+  .composer .row { display: flex; align-items: center; gap: .5rem; color: var(--muted); font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .chip { padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: 14px; }
+  .chip:hover { border-color: var(--brand); color: var(--brand); }
+  .chip.sm { font-size: 12px; padding: .1rem .6rem; color: var(--muted); }
+  .found { padding: .7rem 1rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; font-size: 14px; }
+  .found span { color: var(--muted); }
+  .bubble { align-self: flex-end; background: var(--brand); color: #fff; padding: .6rem .9rem; border-radius: 14px 14px 4px 14px; max-width: 80%; }
+  .asst { padding: 1rem; display: grid; gap: .8rem; }
+  .asst h3 { margin: 0; font-size: 15px; }
+  .q { display: grid; gap: .3rem; } .q label { font-weight: 600; } .opts { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .opt { padding: .2rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .opt.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+  .files { display: grid; }
+  .file { display: flex; align-items: center; gap: .6rem; padding: .45rem 1rem; border-top: 1px solid var(--line); font-size: 14px; }
+  .file code { flex: 1; } .file .k { font-size: 11px; color: var(--ok); }
+  .diff { margin: 0 1rem 1rem; padding: .6rem .8rem; border-radius: 8px; background: var(--bg); font: 12.5px/1.5 ui-monospace, Consolas, monospace; overflow: auto; }
+  .diff .a { color: var(--ok); } .diff .d { color: var(--bad); }
+  .warns { padding: .6rem 1rem; background: var(--warn-soft); color: var(--warn); font-size: 13px; border-top: 1px solid var(--line); }
+  .bar { display: flex; gap: .5rem; flex-wrap: wrap; padding: .8rem 1rem; border-top: 1px solid var(--line); }
+  .toast { position: fixed; right: 1.25rem; bottom: 1.25rem; background: #111827; color: #fff; padding: .6rem 1rem; border-radius: 10px; display: flex; gap: 1rem; align-items: center; box-shadow: var(--shadow); }
+  .toast button { background: transparent; border: 0; color: #93c5fd; }
+  .dock { position: fixed; left: 270px; right: 0; bottom: 0; padding: .8rem 1.5rem 1rem; background: linear-gradient(transparent, var(--bg) 35%); display: flex; justify-content: center; }
+  .dock .composer { width: min(760px, 100%); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .field { display: grid; gap: .25rem; } .field input, .field select { padding: .5rem .7rem; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--ink); font: inherit; }
+  .check { display: flex; gap: .5rem; align-items: center; padding: .4rem 0; } .ok { color: var(--ok); }
+  .view { display: none; } .view.on { display: block; } .body.view.on { display: grid; }
+  .center { text-align: center; padding-top: 3rem; }
+  .big { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem auto; max-width: 640px; }
+  .big .card { padding: 1.4rem; text-align: left; cursor: pointer; } .big .card:hover { border-color: var(--brand); }
+  .big .ico { font-size: 28px; } .big h3 { margin: .3rem 0; }
+  @media (max-width: 860px) { .body { grid-template-columns: 1fr; } .rail { display: none; } .dock { left: 0; } .two, .big { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="designer">
+  <b>Mockup states</b>
+  <button data-v="home" class="on">1. No project open</button>
+  <button data-v="empty">2. Workspace</button>
+  <button data-v="ask">3. Assistant asks</button>
+  <button data-v="result">4. Result to review</button>
+  <button data-v="new">5. New project (one screen)</button>
+</div>
+
+<!-- Top bar: the only navigation. Same everywhere. -->
+<header class="top">
+  <span class="logo">L</span>
+  <button class="pill" title="Switch, open or create a project"><strong id="proj">my-app</strong> <small>D:\Projects\my-app</small> ▾</button>
+  <span class="spacer"></span>
+  <button class="btn" title="Opens this folder in VS Code">&lt;/&gt; Open in VS Code</button>
+  <button class="btn" title="Runs the dev server and opens the app"><span class="dot ok"></span> Preview ↗</button>
+  <button class="btn ghost">Project</button>
+  <button class="btn ghost" title="Claude Code, appearance">⚙</button>
+</header>
+
+<!-- 1. No project -->
+<section class="view on" id="v-home">
+  <div class="center">
+    <h1>What would you like to do?</h1>
+    <p class="lead">Quick-start a project, or open one and tell Launchpad what to change.</p>
+    <div class="big">
+      <div class="card"><div class="ico">📂</div><h3>Open a project</h3><p class="lead">Launchpad reads it and shows what it found. No questions.</p></div>
+      <div class="card"><div class="ico">✨</div><h3>Start a new project</h3><p class="lead">Say what you are building. One screen. Done in minutes.</p></div>
+    </div>
+    <div class="chips" style="justify-content:center"><span class="lead">Recent</span><button class="chip">my-app</button><button class="chip">shop-admin</button><button class="chip">booking-portal</button></div>
+    <div class="card" style="max-width:640px;margin:2rem auto;padding:1rem;text-align:left">
+      <strong>Ready check</strong>
+      <div class="check"><span class="ok">✓</span> Claude Code 2.1 signed in</div>
+      <div class="check"><span class="ok">✓</span> Node 24, npm 11</div>
+      <div class="check"><span class="ok">✓</span> CoreKit feed sign-in works</div>
+    </div>
+  </div>
+</section>
+
+<!-- Workspace states share one layout -->
+<div class="body view" id="v-work">
+  <aside class="rail">
+    <div>
+      <h4>Pages <button class="chip sm">+ New page</button></h4>
+      <div class="page on"><span class="name">Login</span><code>/login</code><span class="acts"><button title="Preview">↗</button><button title="Change with the assistant">✎</button></span></div>
+      <div class="page"><span class="name">Customers</span><code>/customers</code><span class="tag warn">3 a11y</span><span class="acts"><button>↗</button><button>✎</button></span></div>
+      <div class="page"><span class="name">Orders</span><code>/orders</code><span class="acts"><button>↗</button><button>✎</button></span></div>
+    </div>
+    <div id="tray">
+      <h4>Changes <span>2</span></h4>
+      <div class="page"><span class="name">Added Orders page</span><button class="chip sm">Undo</button></div>
+      <div class="page"><span class="name">Fixed Login labels</span><button class="chip sm">Undo</button></div>
+    </div>
+    <div class="facts"><h4>This project</h4>
+      <span>Angular 22.3 · CoreKit 22.3</span><span>Sign-in: ck-auth</span><span>API: dev, uat, prod set up</span><span>Conventions learned ✓</span>
+    </div>
+  </aside>
+
+  <main class="main"><div class="col">
+
+    <div class="view" id="s-empty">
+      <h1>What do you want to do in <span id="proj2">my-app</span>?</h1>
+      <p class="lead" style="margin:.4rem 0 1rem">Describe it in your own words. Type <b>@</b> to pick a page, <b>/</b> for actions.</p>
+      <div class="card found"><strong>What I found</strong><span>Angular 22.3</span><span>CoreKit 22.3.3</span><span>3 pages</span><span>Sign-in with ck-auth</span><span>API addresses read from your environment files</span><button class="chip sm">Check it</button></div>
+      <div class="chips" style="margin-top:1rem"><span class="lead">Try</span>
+        <button class="chip">Add a customers list with search and paging</button><button class="chip">Make @Login accessible</button><button class="chip">Add validation to @Customers</button></div>
+    </div>
+
+    <div class="view" id="s-ask">
+      <div class="bubble">Create a user create page with basic details</div>
+      <div class="card asst" style="margin-top:1rem">
+        <h3>3 quick questions (you can use the suggestions)</h3>
+        <div class="q"><label>Where should it live?</label><div class="opts"><span class="opt on">/users/new</span><span class="opt">/admin/users/new</span></div></div>
+        <div class="q"><label>Which fields?</label><div class="opts"><span class="opt on">Name</span><span class="opt on">Email</span><span class="opt on">Role</span><span class="opt">Phone</span></div></div>
+        <div class="q"><label>After saving</label><div class="opts"><span class="opt on">Go to the users list</span><span class="opt">Stay on the page</span></div></div>
+        <div class="bar" style="padding:0;border:0"><button class="btn primary">Continue</button><button class="btn">Use suggestions and build it</button></div>
+      </div>
+    </div>
+
+    <div class="view" id="s-result">
+      <div class="bubble">Create a user create page with basic details</div>
+      <div class="card" style="margin-top:1rem">
+        <div class="asst" style="padding-bottom:.4rem"><h3>Created the user create page</h3><span class="lead">Form with name, email and role, validation, and a warning if you leave with unsaved changes.</span></div>
+        <div class="files">
+          <div class="file"><code>src/app/pages/users/user-create.ts</code><span class="k">new</span></div>
+          <div class="file"><code>src/app/pages/users/user-create.html</code><span class="k">new</span></div>
+          <div class="file"><code>src/app/app.routes.ts</code><span class="k" style="color:var(--warn)">changed</span></div>
+        </div>
+        <pre class="diff"><span class="d">- { path: 'login', component: LoginPage },</span>
+<span class="a">+ { path: 'login', component: LoginPage },</span>
+<span class="a">+ { path: 'users/new', loadComponent: () =&gt; import('./pages/users/user-create').then(m =&gt; m.UserCreatePage) },</span></pre>
+        <div class="warns">2 things to look at: the role field needs a clearer label · the Save button needs a loading state</div>
+        <div class="bar"><button class="btn primary">Apply 3 files</button><button class="btn">Preview this page ↗</button><button class="btn">Open in VS Code</button><button class="btn ghost">Ask for changes</button></div>
+      </div>
+    </div>
+
+    <div class="view" id="s-new">
+      <h1>Start a new project</h1>
+      <p class="lead" style="margin:.4rem 0 1rem">One screen. Everything else has a sensible default.</p>
+      <div class="card" style="padding:1.2rem;display:grid;gap:1rem">
+        <div class="field"><label><b>What are you building?</b></label><textarea style="min-height:90px;padding:.6rem .7rem;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font:inherit" placeholder="For example: a portal where patients book appointments and staff manage the diary"></textarea></div>
+        <div class="two"><div class="field"><label><b>Name</b></label><input value="booking-portal" /></div><div class="field"><label><b>Folder</b></label><input value="D:\Projects\booking-portal" /></div></div>
+        <div class="check"><span class="ok">✓</span> Angular 22.3 · CoreKit controls · sign-in with ck-auth <button class="chip sm">Change</button></div>
+        <div class="bar" style="padding:0;border:0"><button class="btn primary">Create the project</button><span class="lead" style="align-self:center">The assistant suggests the pages while it installs. You edit them afterwards.</span></div>
+      </div>
+    </div>
+
+  </div></main>
+
+  <div class="dock" id="dock"><div class="card composer">
+    <textarea id="prompt" placeholder="Describe what you want…   @ to pick a page   / for actions"></textarea>
+    <div class="row"><button class="chip sm">@ Page</button><button class="chip sm">/ Actions</button><span class="spacer"></span><span>Ctrl+Enter to send</span><button class="btn primary">Send</button></div>
+  </div></div>
+</div>
+
+<div class="toast" id="toast" style="display:none">Applied 3 files <button>Undo</button> <button>Preview ↗</button></div>
+
+<script>
+  const views = { home: ['v-home'], empty: ['v-work', 's-empty'], ask: ['v-work', 's-ask'], result: ['v-work', 's-result'], new: ['v-work', 's-new'] };
+  function show(name) {
+    document.querySelectorAll('.view').forEach((v) => v.classList.remove('on'));
+    for (const id of views[name]) document.getElementById(id).classList.add('on');
+    document.getElementById('dock').style.display = name === 'new' ? 'none' : '';
+    document.getElementById('toast').style.display = name === 'result' ? 'flex' : 'none';
+    document.querySelectorAll('.designer button').forEach((b) => b.classList.toggle('on', b.dataset.v === name));
+  }
+  document.querySelectorAll('.designer button').forEach((b) => b.addEventListener('click', () => show(b.dataset.v)));
+  document.querySelectorAll('.big .card')[0].addEventListener('click', () => show('empty'));
+  document.querySelectorAll('.big .card')[1].addEventListener('click', () => show('new'));
+  document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => { if (c.closest('#s-empty')) { document.getElementById('prompt').value = c.textContent; show('empty'); } }));
+  show('home');
+</script>
+</body>
+</html>
