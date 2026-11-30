@@ -4,6 +4,8 @@ Launchpad helps a developer plan and build Angular projects with an AI assistant
 
 It runs on your own computer. It is a tool next to a project, never part of it.
 
+> Picking the work up again? Read [docs/RESUME.md](docs/RESUME.md) first.
+
 ## First run
 
 You need Node 22.18 or newer (Node 24 is fine).
