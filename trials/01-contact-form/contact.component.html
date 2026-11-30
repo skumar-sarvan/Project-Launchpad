@@ -1,0 +1,45 @@
+<section class="lp-page px-3 py-4" aria-labelledby="contact-title">
+  <header class="mb-4">
+    <h1 id="contact-title" class="lp-page__title h3 mb-1">Contact us</h1>
+    <p class="lp-page__subtitle mb-0">Send us a message and we will reply within one business day.</p>
+  </header>
+
+  @if (status() === 'sent') {
+    <div class="lp-card p-4 text-center" role="status">
+      <h2 class="h5 mb-2">Message sent</h2>
+      <p class="mb-3">Thank you. We will reply to {{ sentTo() }} within one business day.</p>
+      <ck-button type="button" text="Send another message" [btnOutline]="true" (ckClick)="sendAnother()"></ck-button>
+    </div>
+  } @else {
+    <form class="lp-card p-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (status() === 'error') {
+        <div class="lp-banner lp-banner--error p-3 mb-3" role="alert">{{ errorMessage() }}</div>
+      }
+
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <ck-input formControlName="fullName" label="Full name" autocomplete="name" [focus]="true" [maxLength]="100" [hasMargin]="false"></ck-input>
+        </div>
+        <div class="col-12 col-md-6">
+          <ck-input formControlName="email" type="email" label="Email" autocomplete="email" [hasMargin]="false"></ck-input>
+        </div>
+        <div class="col-12 col-md-6">
+          <ck-input formControlName="phone" type="tel" label="Phone" hint="Optional. Only if you would like a call back." autocomplete="tel" [required]="false" [hasMargin]="false"></ck-input>
+        </div>
+        <div class="col-12">
+          <app-ck-radio formControlName="topic" label="What is this about?" [data]="topics" [required]="true"></app-ck-radio>
+        </div>
+        <div class="col-12">
+          <ck-textarea formControlName="message" label="Message" [rows]="5" [maxLength]="messageMax" [showCharCount]="true" [required]="true" [hasMargin]="false"></ck-textarea>
+        </div>
+        <div class="col-12">
+          <ck-checkbox formControlName="consent" label="I agree to be contacted about this enquiry" [required]="true" [hasMargin]="false"></ck-checkbox>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-end mt-4">
+        <ck-button text="Send message" [loading]="status() === 'sending'"></ck-button>
+      </div>
+    </form>
+  }
+</section>

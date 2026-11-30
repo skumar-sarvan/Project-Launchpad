@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "ck-auth",
+  "name": "CoreKit auth (ck-auth)",
+  "description": "Sign-in for CoreKit apps: the login, forgot password and account verification components, the services that log in and keep the session, and the route guards. Built into Launchpad.",
+  "bundled": true,
+  "library": {
+    "package": "@ck-core/ck-auth",
+    "version": "19.0.12"
+  },
+  "detect": [
+    "@ck-core/ck-auth"
+  ],
+  "strict": false,
+  "source": {
+    "type": "bundled",
+    "label": "@ck-core/ck-auth 19.0.12, read from its typings, and how a project that uses it sets it up"
+  },
+  "stats": {
+    "components": 10,
+    "directives": 0,
+    "pipes": 0,
+    "services": 8,
+    "docs": 1
+  },
+  "selectorPrefixes": [],
+  "aiGuide": false,
+  "layout": {
+    "inventory": "inventory.json",
+    "docs": [
+      "reference/components",
+      "reference/docs"
+    ],
+    "guide": "guide.md"
+  }
+}

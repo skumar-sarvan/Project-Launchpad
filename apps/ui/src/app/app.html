@@ -1,0 +1,170 @@
+<a class="lp-skip" href="#main" (click)="$event.preventDefault(); skipToMain()">Skip to the main content</a>
+<div class="lp-shell">
+  <nav class="lp-side" aria-label="Launchpad">
+    <div class="lp-brand">
+      <span class="lp-brand__mark" aria-hidden="true">L</span>
+      <div>
+        <div class="lp-brand__name">Launchpad</div>
+        <div class="lp-brand__sub">by Designpluz</div>
+      </div>
+    </div>
+
+    @if (ws.project(); as p) {
+      <!-- The open project: what it is, and how to see it running -->
+      <section class="lp-project" aria-label="Open project">
+        <div class="d-flex align-items-start justify-content-between gap-2">
+          <div class="min-w-0">
+            <div class="lp-project__label">Open project</div>
+            <div class="lp-project__name" [title]="p.root">{{ p.name }}</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-link p-0 text-nowrap" title="Close this project and go back to Home" (click)="ws.closeProject()">Close</button>
+        </div>
+        <div class="lp-project__libs" [title]="libraryNames()">{{ libraryNames() }}</div>
+
+        <div class="lp-preview" [class.is-running]="preview.status().state === 'running'">
+          <div class="lp-preview__row">
+            <span class="lp-dot" [class]="'lp-dot ' + previewDot()" aria-hidden="true"></span>
+            <span class="lp-preview__title">Preview</span>
+            <span class="lp-preview__state">{{ previewText() }}</span>
+          </div>
+          @switch (preview.status().state) {
+            @case ('running') {
+              <div class="d-flex gap-1 mt-2">
+                <button type="button" class="btn btn-sm btn-success flex-grow-1" (click)="preview.open('/')">Open app ↗</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="preview.busy()" (click)="preview.stop()">Stop</button>
+              </div>
+            }
+            @case ('starting') {
+              <div class="small text-secondary mt-1">Compiling your project. About half a minute.</div>
+              <button type="button" class="btn btn-sm btn-outline-secondary mt-2 w-100" [disabled]="preview.busy()" (click)="preview.stop()">Cancel</button>
+            }
+            @default {
+              <button type="button" class="btn btn-sm btn-primary mt-2 w-100" title="Runs this project's own dev server and opens it in a new tab" (click)="preview.open('/')">▶ Start preview</button>
+              @if (preview.status().state === 'failed') {
+                <div class="small text-danger mt-1">It did not start. <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="ws.go('project')">See why</button></div>
+              }
+            }
+          }
+          @if (preview.error(); as err) {
+            <div class="small text-danger mt-1" role="alert">{{ err }} <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="ws.go('project')">Details</button></div>
+          }
+        </div>
+      </section>
+
+      <div class="lp-group">This project</div>
+      <ul class="lp-nav list-unstyled">
+        @for (item of projectNav; track item.view) {
+          <li>
+            <button type="button" class="lp-nav__item" [class.is-active]="active() === item.view" [attr.aria-current]="active() === item.view ? 'page' : null" (click)="ws.go(item.view)">
+              <span aria-hidden="true">{{ item.icon }}</span>
+              <span>{{ item.label }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="lp-group">{{ ws.project() ? 'Launchpad' : 'Menu' }}</div>
+    <ul class="lp-nav list-unstyled">
+      @for (item of appNav; track item.view) {
+        <li>
+          <button type="button" class="lp-nav__item" [class.is-active]="active() === item.view" [attr.aria-current]="active() === item.view ? 'page' : null" (click)="ws.go(item.view)">
+            <span aria-hidden="true">{{ item.icon }}</span>
+            <span>{{ item.label }}</span>
+            @if (item.soon) {
+              <span class="badge text-bg-info ms-auto">Soon</span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+
+    <div class="lp-side__foot">
+      <button type="button" class="lp-nav__item" (click)="ws.settingsOpen.set(true)">
+        <span aria-hidden="true">⚙️</span>
+        <span>Settings</span>
+        @if (ws.needsKey()) {
+          <span class="badge text-bg-warning ms-auto">Set up</span>
+        }
+      </button>
+      <div class="d-flex gap-1">
+        <button type="button" class="lp-nav__item lp-nav__item--small flex-grow-1" title="Quick find (Ctrl K)" (click)="ws.paletteOpen.set(true)">
+          <span aria-hidden="true">🔎</span><span>Find</span><kbd class="ms-auto">Ctrl K</kbd>
+        </button>
+        <button type="button" class="lp-nav__item lp-nav__item--small" [title]="colourLabel()" [attr.aria-label]="colourLabel()" (click)="cycleColour()">
+          <span aria-hidden="true">🌓</span>
+        </button>
+      </div>
+      <div class="lp-version">Launchpad {{ ws.version() }} · runs on this computer only</div>
+    </div>
+  </nav>
+
+  <main id="main" class="lp-main" tabindex="-1">
+    @if (ws.startupError()) {
+      <div class="alert alert-danger" role="alert">
+        <strong>Launchpad could not start.</strong> {{ ws.startupError() }}
+      </div>
+    } @else if (ws.restartNeeded()) {
+      <section class="card border-warning lp-page" aria-labelledby="restart-title">
+        <div class="card-body">
+          <h1 id="restart-title" class="h4">Launchpad needs a restart</h1>
+          <p>This page is newer than the copy of Launchpad that is running, so some buttons will not work yet. It happens after Launchpad has been updated.</p>
+          <ol class="mb-3">
+            <li>Go to the terminal window where Launchpad is running.</li>
+            <li>Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to stop it.</li>
+            <li>Start it again with <code>npm start</code>.</li>
+            <li>Reload this page.</li>
+          </ol>
+          <p class="text-secondary small mb-0">Tip: <code>npm run dev</code> restarts Launchpad by itself whenever it changes.</p>
+        </div>
+      </section>
+    } @else {
+      <!-- The build screen stays alive while another screen is shown, so the conversation is not lost. -->
+      @if (ws.project()) {
+        <div [style.display]="ws.view() === 'build' ? null : 'none'">
+          <app-build-step />
+        </div>
+      }
+      @switch (ws.view()) {
+        @case ('new') {
+          <app-new-project />
+        }
+        @case ('project') {
+          @if (ws.project()) {
+            <app-project-page />
+          } @else {
+            <app-home />
+          }
+        }
+        @case ('api') {
+          @if (ws.project()) {
+            <app-api-page />
+          } @else {
+            <app-home />
+          }
+        }
+        @case ('skills') {
+          <app-skills-page />
+        }
+        @case ('learn') {
+          <app-learn-wizard />
+        }
+        @case ('theme') {
+          <app-theme-page />
+        }
+        @case ('build') {}
+        @default {
+          <app-home />
+        }
+      }
+    }
+  </main>
+</div>
+
+@if (ws.settingsOpen()) {
+  <app-settings-dialog />
+}
+
+@if (ws.paletteOpen()) {
+  <app-palette [commands]="commands()" (closed)="ws.paletteOpen.set(false)" />
+}

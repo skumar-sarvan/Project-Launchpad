@@ -1,0 +1,113 @@
+<section class="lp-page px-3 pt-4" aria-labelledby="customer-title" [attr.aria-busy]="loadState() === 'loading'">
+  <header class="mb-4">
+    <a routerLink="/customers" class="small d-inline-block mb-2">&larr; Back to customers</a>
+    <h1 id="customer-title" class="lp-page__title h3 mb-1">
+      {{ customer()?.businessName || 'Customer' }}
+    </h1>
+    <p class="lp-page__subtitle mb-0">Edit the customer's details and save when you are done.</p>
+  </header>
+
+  @switch (loadState()) {
+    @case ('loading') {
+      <div class="lp-card p-4" role="status">
+        <span class="lp-sr-only">Loading customer</span>
+        <div class="lp-skeleton mb-3"></div>
+        <div class="lp-skeleton mb-3"></div>
+        <div class="lp-skeleton mb-3"></div>
+        <div class="lp-skeleton"></div>
+      </div>
+    }
+
+    @case ('notFound') {
+      <div class="lp-card p-4 text-center" role="status">
+        <h2 class="h5 mb-2">Customer not found</h2>
+        <p class="mb-0">It may have been deleted. <a routerLink="/customers">Go back to customers</a>.</p>
+      </div>
+    }
+
+    @case ('error') {
+      <div class="lp-banner lp-banner--error p-3 d-flex align-items-center justify-content-between gap-3" role="alert">
+        <span>We could not load this customer.</span>
+        <ck-button type="button" text="Try again" [btnOutline]="true" (ckClick)="load()"></ck-button>
+      </div>
+    }
+
+    @case ('ready') {
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        @if (conflict()) {
+          <div class="lp-banner lp-banner--error p-3 mb-3 d-flex align-items-center justify-content-between gap-3" role="alert">
+            <span>Someone else has changed this customer since you opened it. Reload to see their changes. Your edits on this page will be lost.</span>
+            <ck-button type="button" text="Reload" [btnOutline]="true" (ckClick)="load()"></ck-button>
+          </div>
+        }
+        @if (formError()) {
+          <div class="lp-banner lp-banner--error p-3 mb-3" role="alert">{{ formError() }}</div>
+        }
+
+        <fieldset class="lp-card p-4 mb-3">
+          <legend class="lp-card__title h6 mb-3 float-none">Business</legend>
+          <div class="row g-3">
+            <div class="col-12 col-md-4">
+              <ck-locked-field label="Customer code" [value]="customer()?.code" lockTitle="Set by the system" [hasMargin]="false"></ck-locked-field>
+            </div>
+            <div class="col-12 col-md-8">
+              <ck-input formControlName="businessName" label="Business name" [maxLength]="120" [hasMargin]="false"></ck-input>
+            </div>
+            <div class="col-12 col-md-6">
+              <ck-input formControlName="tradingName" label="Trading name" hint="Optional" [required]="false" [maxLength]="120" [hasMargin]="false"></ck-input>
+            </div>
+            <div class="col-12 col-md-6">
+              <ck-input formControlName="abn" type="abn" label="ABN" hint="11 digits" [hasMargin]="false"></ck-input>
+            </div>
+            <div class="col-12">
+              <ck-upload formControlName="logoPath" label="Logo" view="tile" tileText="Add logo" accept="image/png,image/jpeg" [maxSizeMB]="2" [canRemove]="true" [hasMargin]="false"></ck-upload>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="lp-card p-4 mb-3">
+          <legend class="lp-card__title h6 mb-3 float-none">Contact</legend>
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <ck-input formControlName="email" type="email" label="Email" [hasMargin]="false"></ck-input>
+            </div>
+            <div class="col-12 col-md-6">
+              <ck-input formControlName="phone" type="tel" label="Phone" hint="Optional" [required]="false" [hasMargin]="false"></ck-input>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="lp-card p-4 mb-3">
+          <legend class="lp-card__title h6 mb-3 float-none">Address</legend>
+          <div class="row g-3">
+            <div class="col-12">
+              <ck-input formControlName="street" label="Street address" autocomplete="address-line1" [required]="false" [maxLength]="120" [hasMargin]="false"></ck-input>
+            </div>
+            <div class="col-12 col-md-5">
+              <ck-input formControlName="suburb" label="Suburb" autocomplete="address-level2" [required]="false" [maxLength]="60" [hasMargin]="false"></ck-input>
+            </div>
+            <div class="col-6 col-md-3">
+              <ck-multi-select-2 formControlName="state" label="State" [data]="states" [required]="true" [hasMargin]="false"></ck-multi-select-2>
+            </div>
+            <div class="col-6 col-md-4">
+              <ck-input formControlName="postcode" type="postcode" label="Postcode" autocomplete="postal-code" [required]="false" [hasMargin]="false"></ck-input>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="lp-card p-4 mb-3">
+          <legend class="lp-card__title h6 mb-3 float-none">Notes</legend>
+          <ck-textarea formControlName="notes" label="Internal notes" hint="Only staff can see these." [rows]="4" [maxLength]="notesMax" [showCharCount]="true" [required]="false" [hasMargin]="false"></ck-textarea>
+        </fieldset>
+
+        <div class="lp-actions d-flex align-items-center justify-content-between gap-2 py-3 px-3">
+          <ck-button type="cancel" text="Delete customer" [btnOutline]="true" [disabled]="busy()" [loading]="deleting()" (ckClick)="remove()"></ck-button>
+          <div class="d-flex align-items-center gap-3">
+            <span class="small lp-page__subtitle" aria-live="polite">{{ dirty() ? 'You have unsaved changes' : '' }}</span>
+            <ck-button text="Save changes" [disabled]="!dirty() || deleting()" [loading]="saving()"></ck-button>
+          </div>
+        </div>
+      </form>
+    }
+  }
+</section>

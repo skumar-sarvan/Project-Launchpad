@@ -1,0 +1,261 @@
+// Launchpad global styles. Bootstrap 5.3 is loaded first (see angular.json). Colours come from Bootstrap variables.
+body {
+  background: var(--bs-tertiary-bg);
+}
+
+// Rendered Markdown (spec and assistant messages)
+.lp-markdown {
+  overflow-wrap: anywhere;
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  table {
+    inline-size: 100%;
+    margin-bottom: 1rem;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 0.35rem 0.6rem;
+    border: var(--bs-border-width) solid var(--bs-border-color);
+    vertical-align: top;
+  }
+
+  th {
+    background: var(--bs-secondary-bg);
+  }
+
+  pre {
+    padding: 0.75rem;
+    background: var(--bs-secondary-bg);
+    border-radius: var(--bs-border-radius);
+    overflow-x: auto;
+  }
+
+  code {
+    font-size: 0.875em;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-size: 1.1rem;
+    margin-top: 1.25rem;
+  }
+}
+
+.lp-answered {
+  white-space: pre-wrap;
+  font-family: inherit;
+  color: var(--bs-secondary-color);
+}
+
+// File diff
+.lp-diff {
+  max-block-size: 28rem;
+  overflow: auto;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.8rem;
+  border-top: var(--bs-border-width) solid var(--bs-border-color);
+  border-bottom: var(--bs-border-width) solid var(--bs-border-color);
+  background: var(--bs-body-bg);
+}
+
+.lp-diff__row {
+  display: grid;
+  grid-template-columns: 3rem 3rem 1.25rem 1fr;
+  min-inline-size: max-content;
+}
+
+.lp-diff__row.is-add {
+  background: var(--bs-success-bg-subtle);
+}
+
+.lp-diff__row.is-del {
+  background: var(--bs-danger-bg-subtle);
+}
+
+.lp-diff__row.is-gap {
+  display: block;
+  padding: 0.15rem 0.75rem;
+  background: var(--bs-secondary-bg);
+  color: var(--bs-secondary-color);
+  font-style: italic;
+}
+
+.lp-diff__no {
+  padding-inline: 0.4rem;
+  text-align: end;
+  color: var(--bs-secondary-color);
+  user-select: none;
+}
+
+.lp-diff__sign {
+  user-select: none;
+}
+
+.lp-diff__text {
+  white-space: pre;
+  padding-inline-end: 1rem;
+}
+
+.lp-diff-head {
+  background: var(--bs-body-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+
+// ---- Shared layout for the Launchpad screens ----
+.lp-page {
+  max-inline-size: 60rem;
+  margin-inline: auto;
+}
+
+.lp-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.lp-action {
+  transition: box-shadow 0.15s ease;
+
+  &:hover {
+    box-shadow: var(--bs-box-shadow);
+  }
+}
+
+.lp-action__icon {
+  font-size: 1.75rem;
+  line-height: 1;
+  margin-bottom: 0.5rem;
+}
+
+// The progress line across the top of the new-project wizard
+.lp-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  list-style: none;
+  padding: 0;
+  color: var(--bs-secondary-color);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .is-current {
+    color: var(--bs-primary);
+    font-weight: 600;
+  }
+
+  .is-done {
+    color: var(--bs-success);
+  }
+}
+
+.lp-steps__dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  border-radius: 50%;
+  border: var(--bs-border-width) solid currentColor;
+  font-size: 0.75rem;
+}
+
+.lp-bubble {
+  max-inline-size: 85%;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--bs-border-radius-lg);
+}
+
+.lp-bubble--user {
+  align-self: flex-end;
+  background: var(--bs-primary);
+  color: var(--bs-white);
+  white-space: pre-wrap;
+}
+
+.lp-bubble--assistant {
+  align-self: flex-start;
+  background: var(--bs-secondary-bg);
+}
+
+.lp-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// A coloured status dot used in the health list and the skills list
+.lp-dot {
+  display: inline-block;
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: 50%;
+  background: var(--bs-secondary-color);
+
+  &.is-ok {
+    background: var(--bs-success);
+  }
+  &.is-warn {
+    background: var(--bs-warning);
+  }
+  &.is-fail {
+    background: var(--bs-danger);
+  }
+  &.is-todo {
+    background: var(--bs-info);
+  }
+}
+
+// Keyboard users: a link to skip the menu, and no ugly outline on the main area when it is focused by the program
+.lp-skip {
+  position: absolute;
+  inset-inline-start: 0.5rem;
+  inset-block-start: -3rem;
+  z-index: 2000;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-primary);
+  color: var(--bs-white);
+  text-decoration: none;
+
+  &:focus {
+    inset-block-start: 0.5rem;
+  }
+}
+
+#main:focus {
+  outline: none;
+}
+
+// Respect people who ask their computer for less motion
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

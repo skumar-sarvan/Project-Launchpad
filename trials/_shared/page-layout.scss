@@ -1,0 +1,80 @@
+// Shared page layout for Launchpad-built pages. Colours, borders and radius use Bootstrap 5.3 and CK variables only.
+// Spacing comes from Bootstrap utility classes in the templates (gap-3, mb-4, p-4), not from here.
+.lp-page {
+  max-width: 60rem;
+  margin-inline: auto;
+}
+
+.lp-page__title {
+  color: var(--bs-emphasis-color);
+}
+
+.lp-page__subtitle {
+  color: var(--bs-secondary-color);
+}
+
+.lp-card {
+  background: var(--bs-body-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+}
+
+.lp-card__title {
+  color: var(--bs-emphasis-color);
+}
+
+// Action bar stays visible at the bottom on long forms
+.lp-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--bs-body-bg);
+  border-top: var(--bs-border-width) solid var(--bs-border-color);
+}
+
+.lp-banner {
+  border-radius: var(--bs-border-radius);
+  border: var(--bs-border-width) solid transparent;
+}
+
+.lp-banner--error {
+  background: var(--bs-danger-bg-subtle);
+  border-color: var(--bs-danger-border-subtle);
+  color: var(--bs-danger-text-emphasis);
+}
+
+.lp-banner--success {
+  background: var(--bs-success-bg-subtle);
+  border-color: var(--bs-success-border-subtle);
+  color: var(--bs-success-text-emphasis);
+}
+
+// Loading skeleton (respects reduced motion)
+.lp-skeleton {
+  background: var(--bs-secondary-bg);
+  border-radius: var(--bs-border-radius);
+  min-height: 2.5rem;
+  animation: lp-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes lp-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-skeleton {
+    animation: none;
+  }
+}
+
+// Visually hidden text for screen readers
+.lp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

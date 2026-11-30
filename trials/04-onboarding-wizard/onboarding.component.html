@@ -1,0 +1,138 @@
+<section class="lp-page px-3 py-4" aria-labelledby="onb-title">
+  <header class="mb-4">
+    <h1 id="onb-title" class="lp-page__title h3 mb-1">Become a customer</h1>
+    <p class="lp-page__subtitle mb-0">It takes about three minutes. You can go back and change anything before you send it.</p>
+  </header>
+
+  @if (reference(); as ref) {
+    <div class="lp-card p-4 text-center" role="status">
+      <h2 class="h5 mb-2">Application received</h2>
+      <p class="mb-1">Your reference number is <strong>{{ ref }}</strong>.</p>
+      <p class="mb-0 lp-page__subtitle">We will be in touch using your preferred contact details.</p>
+    </div>
+  } @else {
+    <nav aria-label="Progress">
+      <ol class="lp-steps d-flex gap-2 list-unstyled p-0 mb-4">
+        @for (s of steps(); track s.id; let i = $index) {
+          <li class="lp-steps__item d-flex align-items-center gap-2 flex-fill" [class.is-current]="i === index()" [class.is-done]="i < index()" [attr.aria-current]="i === index() ? 'step' : null">
+            <span class="lp-steps__num" aria-hidden="true">{{ i < index() ? '✓' : i + 1 }}</span>
+            <span class="lp-steps__label">{{ s.title }}</span>
+            @if (i < index()) {
+              <span class="lp-sr-only">, completed</span>
+            }
+          </li>
+        }
+      </ol>
+    </nav>
+
+    <form [formGroup]="form" (ngSubmit)="isReview() ? submit() : next()" novalidate>
+      <div class="lp-card p-4 mb-3">
+        <h2 class="h5 mb-3" data-step-heading tabindex="-1">Step {{ index() + 1 }} of {{ steps().length }}: {{ steps()[index()].title }}</h2>
+
+        @if (formError()) {
+          <div class="lp-banner lp-banner--error p-3 mb-3" role="alert">{{ formError() }}</div>
+        }
+
+        @switch (current()) {
+          @case ('about') {
+            <div formGroupName="about" class="row g-3">
+              <div class="col-12">
+                <app-ck-radio formControlName="type" label="You are signing up as" [data]="customerTypes" [required]="true"></app-ck-radio>
+              </div>
+              <div class="col-12 col-md-6">
+                <ck-input formControlName="firstName" label="First name" autocomplete="given-name" [maxLength]="50" [hasMargin]="false"></ck-input>
+              </div>
+              <div class="col-12 col-md-6">
+                <ck-input formControlName="lastName" label="Last name" autocomplete="family-name" [maxLength]="50" [hasMargin]="false"></ck-input>
+              </div>
+            </div>
+          }
+
+          @case ('business') {
+            <div formGroupName="business" class="row g-3">
+              <div class="col-12">
+                <ck-input formControlName="businessName" label="Business name" autocomplete="organization" [maxLength]="120" [hasMargin]="false"></ck-input>
+              </div>
+              <div class="col-12 col-md-6">
+                <ck-input formControlName="abn" type="abn" label="ABN" hint="11 digits" [hasMargin]="false"></ck-input>
+              </div>
+              <div class="col-12 col-md-6">
+                <ck-multi-select-2 formControlName="businessType" label="Business type" [data]="businessTypes" [required]="true" [hasMargin]="false"></ck-multi-select-2>
+              </div>
+            </div>
+          }
+
+          @case ('contact') {
+            <div formGroupName="contact" class="row g-3">
+              <div class="col-12 col-md-6">
+                <ck-input formControlName="email" type="email" label="Email" autocomplete="email" [hasMargin]="false"></ck-input>
+              </div>
+              <div class="col-12 col-md-6">
+                <ck-input formControlName="phone" type="tel" label="Phone" hint="Optional" autocomplete="tel" [required]="false" [hasMargin]="false"></ck-input>
+              </div>
+              <div class="col-12">
+                <ck-input formControlName="street" label="Street address" autocomplete="address-line1" [maxLength]="120" [hasMargin]="false"></ck-input>
+              </div>
+              <div class="col-12 col-md-5">
+                <ck-input formControlName="suburb" label="Suburb" autocomplete="address-level2" [maxLength]="60" [hasMargin]="false"></ck-input>
+              </div>
+              <div class="col-6 col-md-3">
+                <ck-multi-select-2 formControlName="state" label="State" [data]="states" [required]="true" [hasMargin]="false"></ck-multi-select-2>
+              </div>
+              <div class="col-6 col-md-4">
+                <ck-input formControlName="postcode" type="postcode" label="Postcode" autocomplete="postal-code" [hasMargin]="false"></ck-input>
+              </div>
+            </div>
+          }
+
+          @case ('preferences') {
+            <div formGroupName="preferences" class="row g-3">
+              <div class="col-12">
+                <ck-dayPicker formControlName="contactDays" label="Best days to contact you" [multiple]="true" [required]="true" [hasMargin]="false"></ck-dayPicker>
+              </div>
+              <div class="col-12">
+                <app-ck-radio formControlName="contactWindow" label="Best time of day" [data]="contactWindows"></app-ck-radio>
+              </div>
+              <div class="col-12">
+                <ck-toggle formControlName="marketing" label="Send me news and offers" [hasMargin]="false"></ck-toggle>
+              </div>
+              <div class="col-12">
+                <ck-upload formControlName="documents" label="Supporting documents" view="box" accept="application/pdf,image/*" [maxSizeMB]="5" [multiple]="true" [canRemove]="true" [required]="false" [hasMargin]="false"></ck-upload>
+              </div>
+            </div>
+          }
+
+          @case ('review') {
+            @for (section of review(); track section.stepId) {
+              <section class="mb-4" [attr.aria-labelledby]="'review-' + section.stepId">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h3 class="h6 mb-0" [id]="'review-' + section.stepId">{{ section.title }}</h3>
+                  <ck-button type="button" text="Edit" [btnOutline]="true" (ckClick)="goTo(section.stepId)"></ck-button>
+                </div>
+                <dl class="row mb-0">
+                  @for (row of section.rows; track row.label) {
+                    <dt class="col-sm-4 fw-normal lp-page__subtitle">{{ row.label }}</dt>
+                    <dd class="col-sm-8">{{ row.value }}</dd>
+                  }
+                </dl>
+              </section>
+            }
+          }
+        }
+      </div>
+
+      <div class="lp-actions d-flex justify-content-between gap-2 py-3 px-3">
+        <div>
+          @if (!isFirst()) {
+            <ck-button type="button" text="Back" [btnOutline]="true" [disabled]="submitting()" (ckClick)="back()"></ck-button>
+          }
+        </div>
+        @if (isReview()) {
+          <ck-button text="Send application" [loading]="submitting()"></ck-button>
+        } @else {
+          <ck-button [text]="returning() ? 'Back to review' : 'Next'"></ck-button>
+        }
+      </div>
+    </form>
+  }
+</section>

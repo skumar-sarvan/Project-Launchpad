@@ -1,0 +1,46 @@
+:host {
+  display: block;
+}
+
+.lp-timeline {
+  margin-bottom: 1rem;
+}
+
+.lp-bubble {
+  max-inline-size: 85%;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--bs-border-radius-lg);
+}
+
+.lp-bubble--user {
+  align-self: flex-end;
+  background: var(--bs-primary);
+  color: var(--bs-white);
+  white-space: pre-wrap;
+}
+
+.lp-bubble--assistant {
+  align-self: flex-start;
+  background: var(--bs-secondary-bg);
+}
+
+// Stays in view while the timeline grows, so the request box is always in reach
+.lp-composer {
+  position: sticky;
+  bottom: 0.75rem;
+  box-shadow: var(--bs-box-shadow);
+}
+
+.lp-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// How-it-works list at the top of the screen
+.lp-how {
+  max-inline-size: 38rem;
+}

@@ -1,0 +1,46 @@
+// Page-specific styles only. Layout comes from ../_shared/page-layout.scss and Bootstrap utilities.
+:host {
+  display: block;
+}
+
+// Step list. Not interactive: moving between steps uses the Back, Next and Edit buttons.
+.lp-steps__item {
+  color: var(--bs-secondary-color);
+  border-bottom: var(--bs-border-width) solid var(--bs-border-color);
+  padding-bottom: 0.5rem;
+}
+
+.lp-steps__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  border: var(--bs-border-width) solid currentColor;
+  font-size: 0.875rem;
+}
+
+.lp-steps__item.is-current {
+  color: var(--bs-primary);
+  border-bottom-color: var(--bs-primary);
+  font-weight: 600;
+}
+
+.lp-steps__item.is-done {
+  color: var(--bs-success);
+  border-bottom-color: var(--bs-success);
+}
+
+// The step heading takes focus when the step changes. It is not a control, so no ring is needed.
+[data-step-heading]:focus {
+  outline: none;
+}
+
+// On a phone, show only the current step's name so the list fits on one line.
+@media (max-width: 767.98px) {
+  .lp-steps__item:not(.is-current) .lp-steps__label {
+    display: none;
+  }
+}

@@ -1,0 +1,69 @@
+<section class="lp-page px-3 pt-4" aria-labelledby="staff-title">
+  <header class="mb-4">
+    <a routerLink="/staff" class="small d-inline-block mb-2">&larr; Back to staff</a>
+    <h1 id="staff-title" class="lp-page__title h3 mb-1">Add staff member</h1>
+    <p class="lp-page__subtitle mb-0">They can sign in with their email and the password you set here.</p>
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (formError()) {
+      <div class="lp-banner lp-banner--error p-3 mb-3" role="alert">{{ formError() }}</div>
+    }
+
+    <fieldset class="lp-card p-4 mb-3">
+      <legend class="lp-card__title h6 mb-3 float-none">Details</legend>
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <ck-input formControlName="firstName" label="First name" autocomplete="given-name" [focus]="true" [maxLength]="50" [hasMargin]="false"></ck-input>
+        </div>
+        <div class="col-12 col-md-6">
+          <ck-input formControlName="lastName" label="Last name" autocomplete="family-name" [maxLength]="50" [hasMargin]="false"></ck-input>
+        </div>
+        <div class="col-12 col-md-6">
+          <ck-input formControlName="email" type="email" label="Email" autocomplete="off" [hasMargin]="false"></ck-input>
+        </div>
+        <div class="col-12 col-md-6">
+          <ck-input formControlName="mobile" type="tel" label="Mobile" hint="Optional. For example 0400 000 000." [required]="false" [hasMargin]="false"></ck-input>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="lp-card p-4 mb-3">
+      <legend class="lp-card__title h6 mb-3 float-none">Role and access</legend>
+      @if (rolesFailed()) {
+        <div class="lp-banner lp-banner--error p-3 mb-3 d-flex align-items-center justify-content-between gap-3" role="alert">
+          <span>We could not load the roles.</span>
+          <ck-button type="button" text="Try again" [btnOutline]="true" (ckClick)="loadRoles()"></ck-button>
+        </div>
+      }
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <ck-multi-select-2 formControlName="roleId" label="Role" [data]="roles()" [fetchLoader]="rolesLoading()" [required]="true" [search]="true" [hasMargin]="false"></ck-multi-select-2>
+        </div>
+        <div class="col-12 col-md-6">
+          <ck-date formControlName="startDate" label="Start date" hint="Optional" minDate="today" [required]="false" [hasMargin]="false"></ck-date>
+        </div>
+        <div class="col-12">
+          <ck-toggle formControlName="isActive" label="Active" tooltip="Inactive staff cannot sign in" [hasMargin]="false"></ck-toggle>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="lp-card p-4 mb-3">
+      <legend class="lp-card__title h6 mb-3 float-none">Sign-in password</legend>
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <ck-password formControlName="password" mode="new" label="Password" autocomplete="new-password" [required]="true" [hasMargin]="false"></ck-password>
+        </div>
+        <div class="col-12 col-md-6">
+          <ck-password formControlName="confirmPassword" mode="confirm" confirmFor="password" label="Confirm password" autocomplete="new-password" [required]="true" [hasMargin]="false"></ck-password>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="lp-actions d-flex justify-content-end gap-2 py-3 px-3">
+      <ck-button type="button" text="Cancel" [btnOutline]="true" [disabled]="saving()" (ckClick)="cancel()"></ck-button>
+      <ck-button text="Add staff member" [loading]="saving()"></ck-button>
+    </div>
+  </form>
+</section>

@@ -1,0 +1,112 @@
+<section class="lp-page px-3 py-4" aria-labelledby="list-title" [attr.aria-busy]="loadState() === 'loading'">
+  <header class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+    <div>
+      <h1 id="list-title" class="lp-page__title h3 mb-1">Customers</h1>
+      <p class="lp-page__subtitle mb-0">Search, filter and open a customer.</p>
+    </div>
+    <ck-add-button label="Add customer" (ckClick)="addCustomer()"></ck-add-button>
+  </header>
+
+  <form class="lp-card p-3 mb-3" [formGroup]="filters" role="search" aria-label="Filter customers">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-lg-4">
+        <ck-search placeholder="Search by name or code" [value]="query().q" [showInput]="true" (searchQuery)="onSearch($event)" (onClear)="onSearch('')"></ck-search>
+      </div>
+      <div class="col-6 col-lg-2">
+        <ck-multi-select-2 formControlName="states" label="State" [data]="stateOptions" [multiple]="true" [required]="false" [hasMargin]="false"></ck-multi-select-2>
+      </div>
+      <div class="col-6 col-lg-2">
+        <ck-multi-select-2 formControlName="status" label="Status" [data]="statusOptions" [required]="false" [hasMargin]="false"></ck-multi-select-2>
+      </div>
+      <div class="col-12 col-lg-4">
+        <ck-date-range formControlName="period" label="Created between" valueFormat="date" [required]="false"></ck-date-range>
+      </div>
+      <div class="col-12 col-lg-3">
+        <ck-multi-select-2 formControlName="sort" label="Sort by" [data]="sortOptions" [required]="false" [hasMargin]="false"></ck-multi-select-2>
+      </div>
+      @if (filtered()) {
+        <div class="col-12 col-lg-auto">
+          <ck-button type="button" text="Clear filters" [btnOutline]="true" (ckClick)="clearFilters()"></ck-button>
+        </div>
+      }
+    </div>
+  </form>
+
+  <p class="small lp-page__subtitle mb-2" aria-live="polite">{{ loadState() === 'ready' ? rangeText() : '' }}</p>
+
+  @switch (loadState()) {
+    @case ('loading') {
+      <div class="lp-card p-3" role="status">
+        <span class="lp-sr-only">Loading customers</span>
+        @for (n of [1, 2, 3, 4, 5]; track n) {
+          <div class="lp-skeleton mb-2"></div>
+        }
+      </div>
+    }
+
+    @case ('error') {
+      <div class="lp-banner lp-banner--error p-3 d-flex align-items-center justify-content-between gap-3" role="alert">
+        <span>We could not load the customers.</span>
+        <ck-button type="button" text="Try again" [btnOutline]="true" (ckClick)="retry()"></ck-button>
+      </div>
+    }
+
+    @case ('ready') {
+      @if (rows().length === 0) {
+        <div class="lp-card p-4 text-center" role="status">
+          @if (filtered()) {
+            <h2 class="h5 mb-2">No customers match these filters</h2>
+            <p class="mb-3 lp-page__subtitle">Try fewer filters or a different search.</p>
+            <ck-button type="button" text="Clear filters" [btnOutline]="true" (ckClick)="clearFilters()"></ck-button>
+          } @else {
+            <h2 class="h5 mb-2">No customers yet</h2>
+            <p class="mb-3 lp-page__subtitle">Add your first customer to get started.</p>
+            <ck-add-button label="Add customer" (ckClick)="addCustomer()"></ck-add-button>
+          }
+        </div>
+      } @else {
+        <div class="lp-card">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <caption class="lp-sr-only">Customers, {{ rangeText() }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Code</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Created</th>
+                  <th scope="col" class="text-end"><span class="lp-sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.id) {
+                  <tr>
+                    <th scope="row" class="fw-semibold"><a [routerLink]="['/customers', row.id]">{{ row.businessName }}</a></th>
+                    <td>{{ row.code }}</td>
+                    <td>{{ row.state || '-' }}</td>
+                    <td>
+                      <span class="badge" [class.text-bg-success]="row.status === 'active'" [class.text-bg-secondary]="row.status === 'inactive'">
+                        {{ row.status === 'active' ? 'Active' : 'Inactive' }}
+                      </span>
+                    </td>
+                    <td>{{ row.createdAt | date: 'd MMM y' }}</td>
+                    <td class="text-end">
+                      <ck-button type="button" text="Delete" [btnOutline]="true" [ariaLabel]="'Delete ' + row.businessName" [loading]="removingId() === row.id" [disabled]="removingId() !== null" (ckClick)="remove(row)"></ck-button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <nav class="d-flex align-items-center justify-content-between gap-2 mt-3" aria-label="Pages">
+          <ck-button type="button" text="Previous" [btnOutline]="true" [disabled]="!hasPrev()" (ckClick)="prev()"></ck-button>
+          <span class="small lp-page__subtitle">Page {{ query().page }}</span>
+          <ck-button type="button" text="Next" [btnOutline]="true" [disabled]="!hasNext()" (ckClick)="next()"></ck-button>
+        </nav>
+      }
+    }
+  }
+</section>

@@ -1,0 +1,327 @@
+<section class="lp-page" aria-labelledby="new-title">
+  <h1 id="new-title" class="h3 mb-1">Start a new project</h1>
+
+  @if (stage() !== 'quick') {
+    <ol class="lp-steps small mb-3" aria-label="Progress">
+      @for (n of stepNames; track n; let i = $index) {
+        <li [class.is-done]="i < stepIndex()" [class.is-current]="i === stepIndex()" [attr.aria-current]="i === stepIndex() ? 'step' : null">
+          <span class="lp-steps__dot">{{ i < stepIndex() ? '✓' : i + 1 }}</span> {{ n }}
+        </li>
+      }
+    </ol>
+  }
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{ error() }}</div>
+  }
+
+  @switch (stage()) {
+    @case ('folder') {
+      <p class="text-secondary mb-3">First, choose the folder for the project. Launchpad checks it can hold a new project. If the folder has files in it, the project is made in a new folder inside it.</p>
+      <div class="card card-body mb-3">
+        @if (folder(); as f) {
+          <p class="mb-2">
+            <strong>{{ f.path }}</strong><br />
+            <span class="small text-secondary">{{ f.subfolder ? 'This folder has files in it, so the project will be made in a new folder inside it.' : 'The folder is empty. The project will be made in it.' }}</span>
+          </p>
+        }
+        @if (picking()) {
+          <div class="d-flex align-items-center gap-2 small mb-2" role="status">
+            <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+            A folder window has opened. If you cannot see it, look behind this window.
+          </div>
+          <div><button type="button" class="btn btn-outline-secondary" (click)="cancelPick()">Cancel</button></div>
+        } @else {
+          <div><button type="button" class="btn" [class]="folder() ? 'btn btn-outline-primary' : 'btn btn-primary'" (click)="chooseFolder()">{{ folder() ? 'Choose a different folder…' : 'Choose folder…' }}</button></div>
+        }
+      </div>
+      <div class="d-flex justify-content-between align-items-center">
+        <button type="button" class="btn btn-link px-0" (click)="ws.go('home')">Cancel</button>
+        <button type="button" class="btn btn-primary btn-lg" [disabled]="!folder()" (click)="stage.set('library')">Next: choose the library</button>
+      </div>
+    }
+
+    @case ('library') {
+      <p class="text-secondary mb-3">Next, choose the UI library the project is built with. The project is created with it installed, and the assistant builds every page with it.</p>
+      <div class="vstack gap-2 mb-3" role="radiogroup" aria-label="UI library">
+        @for (l of libraries(); track l.id) {
+          <label class="card card-body flex-row align-items-start gap-3" [class.border-primary]="chosenLibrary() === l.id" [for]="'lib-' + l.id">
+            <input class="form-check-input mt-1" type="radio" name="library" [id]="'lib-' + l.id" [checked]="chosenLibrary() === l.id" (change)="chosenLibrary.set(l.id)" />
+            <span>
+              <span class="fw-semibold">{{ l.label }}</span>
+              @if (l.id === 'corekit') {
+                <span class="badge text-bg-primary ms-1">Recommended</span>
+              }
+              <span class="d-block small text-secondary">{{ l.note }}</span>
+            </span>
+          </label>
+        }
+      </div>
+      <p class="small text-secondary">Need a different library? <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="ws.go('learn')">Teach Launchpad a library</button> first, then come back. It will be listed here.</p>
+      <div class="d-flex justify-content-between align-items-center">
+        <button type="button" class="btn btn-link px-0" (click)="stage.set('folder')">Back</button>
+        <button type="button" class="btn btn-primary btn-lg" (click)="stage.set('describe')">Next: describe the project</button>
+      </div>
+    }
+
+    @case ('describe') {
+      <p class="text-secondary mb-3">Tell Launchpad what you are building, in your own words. It will ask a few questions, then suggest the pages and set-up for you to review. Nothing is created until you say so.</p>
+      <div class="card card-body mb-3">
+        <label class="form-label fw-semibold" for="idea">What do you want to build?</label>
+        <textarea id="idea" class="form-control" rows="5" [(ngModel)]="idea" placeholder="For example: a portal where patients book physio appointments and staff manage the diary"></textarea>
+        <div class="small text-secondary mt-2 mb-1">Or start from an example</div>
+        <div class="d-flex flex-wrap gap-2">
+          @for (e of examples; track e) {
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="useExample(e)">{{ e }}</button>
+          }
+        </div>
+      </div>
+
+      @if (!canPlan()) {
+        <div class="alert alert-warning d-flex align-items-center justify-content-between gap-3" role="alert">
+          <span>Planning uses Claude Code. Set it up in Settings first, or use the quick start below.</span>
+          <button type="button" class="btn btn-sm btn-warning" (click)="ws.settingsOpen.set(true)">Open settings</button>
+        </div>
+      }
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><button type="button" class="btn btn-link px-0 me-3" (click)="stage.set('library')">Back</button><button type="button" class="btn btn-link px-0" (click)="startQuick()">Skip the planning (quick start, no AI)</button></span>
+        <button type="button" class="btn btn-primary btn-lg" [disabled]="!canPlan() || busy()" (click)="startPlanning()">{{ idea.trim() ? 'Plan my project' : 'Help me work it out' }}</button>
+      </div>
+    }
+
+    @case ('planning') {
+      <p class="text-secondary mb-3">Answer the questions, or use the suggested answers. You can change everything in the plan afterwards.</p>
+      <div class="vstack gap-3 mb-3" aria-live="polite">
+        @for (line of lines(); track line.id) {
+          @switch (line.kind) {
+            @case ('user') {
+              <div class="lp-bubble lp-bubble--user">{{ line.text }}</div>
+            }
+            @case ('assistant') {
+              <div class="lp-bubble lp-bubble--assistant lp-markdown" [innerHTML]="line.text | md"></div>
+            }
+            @case ('error') {
+              <div class="alert alert-danger mb-0" role="alert">{{ line.text }}</div>
+            }
+            @case ('ask') {
+              <app-ask-card [item]="$any(line)" (answer)="answer(line, $event.content)" />
+            }
+          }
+        }
+        @if (busy()) {
+          <div class="d-flex align-items-center gap-2 text-secondary" role="status">
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <span>{{ status() }}…</span>
+            <button type="button" class="btn btn-sm btn-link" (click)="stop()">Stop</button>
+          </div>
+        }
+        <div #bottom></div>
+      </div>
+      @if (!busy()) {
+        <button type="button" class="btn btn-link px-0" (click)="reset()">Start again</button>
+      }
+    }
+
+    @case ('review') {
+      @if (plan; as p) {
+        <p class="text-secondary mb-3">This is the plan. Change anything you like, then choose where the project goes.</p>
+
+        <div class="card mb-3">
+          <div class="card-header fw-semibold">The project</div>
+          <div class="card-body vstack gap-3">
+            <div>
+              <label class="form-label fw-semibold" for="plan-title">Title</label>
+              <input id="plan-title" class="form-control" type="text" [(ngModel)]="p.title" />
+            </div>
+            <div>
+              <label class="form-label fw-semibold" for="plan-summary">In a sentence</label>
+              <textarea id="plan-summary" class="form-control" rows="2" [(ngModel)]="p.summary"></textarea>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="plan-name">Folder and package name</label>
+                <input id="plan-name" class="form-control" type="text" spellcheck="false" autocomplete="off" [(ngModel)]="p.name" [class.is-invalid]="touched() && !!nameProblem()" />
+                @if (touched() && nameProblem()) {
+                  <div class="invalid-feedback d-block">{{ nameProblem() }}</div>
+                }
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="plan-version">Angular version</label>
+                <input id="plan-version" class="form-control" type="text" list="angular-versions" autocomplete="off" [(ngModel)]="p.angularVersion" [class.is-invalid]="touched() && !!versionProblem()" />
+                <datalist id="angular-versions">
+                  @for (c of angularChoices; track c.value) {
+                    <option [value]="c.value">{{ c.label }}</option>
+                  }
+                </datalist>
+                @if (touched() && versionProblem()) {
+                  <div class="invalid-feedback d-block">{{ versionProblem() }}</div>
+                }
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="plan-library">UI library</label>
+                <select id="plan-library" class="form-select" [(ngModel)]="p.library">
+                  @for (l of libraries(); track l.id) {
+                    <option [value]="l.id">{{ l.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            @if (p.library !== 'corekit' && p.library !== 'none') {
+              <div class="alert alert-info mb-0 py-2" role="note">The library is installed, but not set up in the app yet. The assistant will do that as your first task.</div>
+            }
+          </div>
+        </div>
+
+        <div class="card mb-3">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Pages ({{ p.pages.length }})</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="addPage()">Add a page</button>
+          </div>
+          <div class="list-group list-group-flush">
+            @for (page of p.pages; track $index; let i = $index) {
+              <div class="list-group-item">
+                <div class="row g-2 align-items-start">
+                  <div class="col-md-4">
+                    <input class="form-control form-control-sm" type="text" aria-label="Page name" [(ngModel)]="page.name" />
+                  </div>
+                  <div class="col-md-3">
+                    <input class="form-control form-control-sm" type="text" aria-label="Page address" spellcheck="false" [(ngModel)]="page.route" />
+                  </div>
+                  <div class="col-md-3">
+                    <select class="form-select form-select-sm" aria-label="Kind of page" [(ngModel)]="page.kind">
+                      @for (k of kinds; track k.value) {
+                        <option [value]="k.value">{{ k.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="col-md-2 text-end">
+                    <button type="button" class="btn btn-sm btn-outline-danger" [attr.aria-label]="'Remove ' + page.name" (click)="removePage(i)">Remove</button>
+                  </div>
+                  <div class="col-12">
+                    <input class="form-control form-control-sm" type="text" aria-label="What the page does" placeholder="What the page does" [(ngModel)]="page.description" />
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+          @if (touched() && pagesProblem()) {
+            <div class="card-footer text-danger small">{{ pagesProblem() }}</div>
+          }
+        </div>
+
+        <div class="card mb-3">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">What it should do</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="addFeature()">Add</button>
+          </div>
+          <div class="card-body vstack gap-2">
+            @for (f of p.features; track $index; let i = $index) {
+              <div class="input-group input-group-sm">
+                <input class="form-control" type="text" aria-label="Feature" [(ngModel)]="p.features[i]" />
+                <button type="button" class="btn btn-outline-secondary" aria-label="Remove" (click)="removeFeature(i)">Remove</button>
+              </div>
+            }
+            @if (!p.features.length) {
+              <span class="text-secondary small">Nothing listed.</span>
+            }
+          </div>
+        </div>
+
+        @if (p.notes.length) {
+          <div class="alert alert-secondary" role="note">
+            <div class="fw-semibold">Notes from the planner</div>
+            <ul class="mb-0 ps-3">
+              @for (n of p.notes; track n) {
+                <li>{{ n }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        <div class="card mb-3">
+          <div class="card-header fw-semibold">Want something different?</div>
+          <div class="card-body">
+            <div class="input-group">
+              <input class="form-control" type="text" aria-label="What to change" placeholder="For example: add a reports page and drop the settings page" [(ngModel)]="changes" (keydown.enter)="askForChanges()" />
+              <button type="button" class="btn btn-outline-primary" [disabled]="!changes.trim() || busy() || !canPlan()" (click)="askForChanges()">Ask for changes</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-3">
+          <div class="card-header fw-semibold">Where should it go?</div>
+          <div class="card-body">
+            @if (folder(); as f) {
+              <p class="mb-2">
+                <strong>{{ f.path }}</strong><br />
+                <span class="small text-secondary">{{ f.subfolder ? 'This folder has files in it, so the project is made in a new folder inside it called "' + p.name + '".' : 'The folder is empty. The project is made in it.' }}</span>
+              </p>
+            }
+            @if (picking()) {
+              <div class="d-flex align-items-center gap-2 small mb-2" role="status">
+                <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+                A folder window has opened. If you cannot see it, look behind this window.
+              </div>
+              <button type="button" class="btn btn-outline-secondary" (click)="cancelPick()">Cancel</button>
+            } @else {
+              <button type="button" class="btn btn-outline-primary" (click)="chooseFolder()">{{ folder() ? 'Choose a different folder…' : 'Choose folder…' }}</button>
+            }
+            @if (touched() && folderProblem()) {
+              <div class="text-danger small mt-2">{{ folderProblem() }}</div>
+            }
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center">
+          <button type="button" class="btn btn-link px-0" (click)="reset()">Start again</button>
+          <button type="button" class="btn btn-primary btn-lg" (click)="create()">Create the project</button>
+        </div>
+      }
+    }
+
+    @case ('quick') {
+      <p class="text-secondary mb-3">The quick start makes a CoreKit project without any planning. You can plan pages later from the build screen.</p>
+      <div class="card card-body mb-3">
+        <div class="fw-semibold mb-2">Where should it go?</div>
+        @if (folder(); as f) {
+          <p class="mb-2">
+            <strong>{{ f.path }}</strong><br />
+            <span class="small text-secondary">{{ f.subfolder ? 'This folder has files in it, so the project is made in a new folder inside it.' : 'The folder is empty. The project is made in it.' }}</span>
+          </p>
+        }
+        @if (picking()) {
+          <div class="d-flex align-items-center gap-2 small" role="status">
+            <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span> A folder window has opened.
+            <button type="button" class="btn btn-sm btn-link" (click)="cancelPick()">Cancel</button>
+          </div>
+        } @else {
+          <div><button type="button" class="btn btn-outline-primary" (click)="chooseFolder()">{{ folder() ? 'Choose a different folder…' : 'Choose folder…' }}</button></div>
+        }
+      </div>
+      @if (folder()) {
+        <div class="card card-body mb-3">
+          <app-create-form [defaultName]="quickDefault()" [recommended]="ws.health()?.recommendedAngular ?? '22.3'" [inSubfolder]="folder()!.subfolder" (create)="quickCreate($event)" />
+        </div>
+      }
+      <button type="button" class="btn btn-link px-0" (click)="reset()">Back</button>
+    }
+
+    @case ('creating') {
+      @if (isPlanCreate()) {
+        <app-job-panel
+          job="create"
+          url="/api/plans/create"
+          [body]="createBody()"
+          [usesCoreKit]="usesCoreKit()"
+          doneLabel="Start building"
+          otherLabel="Back to the plan"
+          (finished)="openProject($event)"
+          (back)="backFromCreate()"
+        />
+      } @else {
+        <app-job-panel job="create" url="/api/projects/create" [body]="quickBody()" doneLabel="Start building" otherLabel="Back" (finished)="openProject($event)" (back)="backFromCreate()" />
+      }
+    }
+  }
+</section>

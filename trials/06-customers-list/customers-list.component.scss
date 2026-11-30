@@ -1,0 +1,9 @@
+// Page-specific styles only. Layout comes from ../_shared/page-layout.scss and Bootstrap utilities.
+:host {
+  display: block;
+}
+
+// Keeps the card's rounded corners when the table scrolls sideways on a phone
+.lp-card .table-responsive {
+  border-radius: var(--bs-border-radius-lg);
+}

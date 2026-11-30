@@ -1,0 +1,17 @@
+{
+  "name": "launchpad",
+  "version": "0.7.0",
+  "private": true,
+  "description": "Launchpad: build Angular pages with the CK controls, with an AI assistant. Runs on the developer's computer only.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "setup": "npm install --prefix apps/server && npm install --prefix apps/ui",
+    "build": "npm run build --prefix apps/ui",
+    "start": "node bin/launchpad.mjs",
+    "typecheck": "npm run typecheck --prefix apps/server",
+    "test": "npm test --prefix apps/server && npm test --prefix apps/ui -- --watch=false",
+    "dev": "node --watch bin/launchpad.mjs --no-open"
+  }
+}

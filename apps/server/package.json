@@ -1,0 +1,23 @@
+{
+  "name": "@launchpad/server",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "description": "Launchpad local server: reads and writes project files, calls Claude, keeps the API key off the browser.",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.2"
+  }
+}

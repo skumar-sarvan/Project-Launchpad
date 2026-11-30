@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "id": "corekit",
+  "name": "CoreKit controls",
+  "description": "The CoreKit Angular UI library (@ck-core/ck-controls): form fields, selects, date and time pickers, upload, dialogs, toasts and side navigation. Built into Launchpad.",
+  "bundled": true,
+  "library": {
+    "package": "@ck-core/ck-controls",
+    "version": "22.3.3"
+  },
+  "detect": [
+    "@ck-core/ck-controls"
+  ],
+  "strict": true,
+  "source": {
+    "type": "bundled",
+    "label": "The CoreKit wiki for 22.3.3"
+  },
+  "stats": {
+    "components": 36,
+    "directives": 4,
+    "pipes": 0,
+    "services": 0,
+    "docs": 41
+  },
+  "selectorPrefixes": [
+    "ck-",
+    "cy-"
+  ],
+  "aiGuide": false,
+  "layout": {
+    "inventory": "reference/_meta/inventory.json",
+    "docs": [
+      "reference/controls"
+    ],
+    "guide": null
+  }
+}

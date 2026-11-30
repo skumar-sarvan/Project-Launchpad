@@ -1,0 +1,127 @@
+<section class="lp-page px-3 pt-4" aria-labelledby="settings-title" [attr.aria-busy]="loadState() === 'loading'">
+  <header class="mb-4">
+    <h1 id="settings-title" class="lp-page__title h3 mb-1">Booking settings</h1>
+    <p class="lp-page__subtitle mb-0">Decide when customers can book and how bookings are handled. Changes apply once you save.</p>
+  </header>
+
+  @switch (loadState()) {
+    @case ('loading') {
+      <div class="lp-card p-4" role="status">
+        <span class="lp-sr-only">Loading booking settings</span>
+        <div class="lp-skeleton mb-3"></div>
+        <div class="lp-skeleton mb-3"></div>
+        <div class="lp-skeleton"></div>
+      </div>
+    }
+
+    @case ('error') {
+      <div class="lp-banner lp-banner--error p-3 d-flex align-items-center justify-content-between gap-3" role="alert">
+        <span>We could not load the booking settings.</span>
+        <ck-button type="button" text="Try again" [btnOutline]="true" (ckClick)="load()"></ck-button>
+      </div>
+    }
+
+    @case ('ready') {
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        @if (conflict()) {
+          <div class="lp-banner lp-banner--error p-3 mb-3 d-flex align-items-center justify-content-between gap-3" role="alert">
+            <span>Someone else has changed these settings since you opened them. Reload to see their changes. Your edits on this page will be lost.</span>
+            <ck-button type="button" text="Reload" [btnOutline]="true" (ckClick)="load()"></ck-button>
+          </div>
+        }
+        @if (formError()) {
+          <div class="lp-banner lp-banner--error p-3 mb-3" role="alert">{{ formError() }}</div>
+        }
+
+        <fieldset class="lp-card p-4 mb-3">
+          <legend class="lp-card__title h6 mb-3 float-none">Opening days and hours</legend>
+          <div class="row g-3">
+            <div class="col-12">
+              <ck-dayPicker formControlName="openDays" label="Open on" [multiple]="true" [required]="true" [hasMargin]="false"></ck-dayPicker>
+            </div>
+            <div formGroupName="hours" class="col-12">
+              <div class="row g-3">
+                <div class="col-6 col-md-3">
+                  <ck-input formControlName="openTime" type="time" label="Opens" [hasMargin]="false"></ck-input>
+                </div>
+                <div class="col-6 col-md-3">
+                  <ck-input formControlName="closeTime" type="time" label="Closes" [hasMargin]="false"></ck-input>
+                </div>
+                <div class="col-12">
+                  <ck-error [control]="form.controls.hours" label="Opening hours"></ck-error>
+                </div>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="lp-card p-4 mb-3">
+          <legend class="lp-card__title h6 mb-3 float-none">Bookings</legend>
+          <div class="row g-3">
+            <div class="col-12 col-md-4">
+              <ck-multi-select-2 formControlName="slotMinutes" label="Booking length" [data]="slotOptions" [required]="true" [hasMargin]="false"></ck-multi-select-2>
+            </div>
+            <div class="col-12 col-md-8">
+              <ck-multi-select-2 formControlName="serviceIds" label="Services that can be booked" [data]="services()" [multiple]="true" [search]="true" [required]="true" [hasMargin]="false"></ck-multi-select-2>
+            </div>
+            <div class="col-12 col-md-6">
+              <ck-input formControlName="cancellationHours" type="number" label="Free cancellation up to (hours before)" [min]="0" [max]="168" [hasMargin]="false"></ck-input>
+            </div>
+            <div class="col-12">
+              <ck-toggle formControlName="autoConfirm" label="Confirm bookings automatically" tooltip="When off, each booking waits for staff approval" [hasMargin]="false"></ck-toggle>
+            </div>
+            <div class="col-12 col-md-6">
+              <ck-toggle formControlName="allowSameDay" label="Allow same-day bookings" [hasMargin]="false"></ck-toggle>
+            </div>
+            <div class="col-12 col-md-6">
+              <ck-input formControlName="sameDayCutoffHours" type="number" label="Stop same-day bookings (hours before)" [min]="0" [max]="24" [hasMargin]="false"></ck-input>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="lp-card p-4 mb-3">
+          <legend class="lp-card__title h6 mb-1 float-none">Blackout periods</legend>
+          <p class="lp-page__subtitle small mb-3">Days when no bookings can be made, such as public holidays or a closure.</p>
+
+          <div formArrayName="blackouts">
+            @for (group of form.controls.blackouts.controls; track group; let i = $index) {
+              <div [formGroupName]="i" class="row g-3 align-items-end mb-3">
+                <div class="col-12 col-md-5">
+                  <ck-date-range formControlName="period" label="Dates" valueFormat="date" [required]="true"></ck-date-range>
+                </div>
+                <div class="col-12 col-md-5">
+                  <ck-input formControlName="reason" label="Reason" hint="Optional" [required]="false" [maxLength]="100" [hasMargin]="false"></ck-input>
+                </div>
+                <div class="col-12 col-md-2">
+                  <ck-button type="button" text="Remove" [btnOutline]="true" [ariaLabel]="'Remove blackout period ' + (i + 1)" (ckClick)="removeBlackout(i)"></ck-button>
+                </div>
+              </div>
+            } @empty {
+              <p class="lp-page__subtitle mb-3">No blackout periods yet.</p>
+            }
+          </div>
+
+          <ck-error [control]="form.controls.blackouts" label="Blackout periods"></ck-error>
+          <ck-add-button label="Add blackout period" (ckClick)="addBlackout()"></ck-add-button>
+        </fieldset>
+
+        <fieldset class="lp-card p-4 mb-3">
+          <legend class="lp-card__title h6 mb-3 float-none">Alerts</legend>
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <ck-input formControlName="notifyEmail" type="email" label="Send booking alerts to" [hasMargin]="false"></ck-input>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="lp-actions d-flex align-items-center justify-content-between gap-2 py-3 px-3">
+          <ck-button type="button" text="Discard changes" [btnOutline]="true" [disabled]="!dirty() || saving()" (ckClick)="revert()"></ck-button>
+          <div class="d-flex align-items-center gap-3">
+            <span class="small lp-page__subtitle" aria-live="polite">{{ dirty() ? 'You have unsaved changes' : '' }}</span>
+            <ck-button text="Save settings" [disabled]="!dirty()" [loading]="saving()"></ck-button>
+          </div>
+        </div>
+      </form>
+    }
+  }
+</section>
