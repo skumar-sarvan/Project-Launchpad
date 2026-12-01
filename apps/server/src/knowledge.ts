@@ -17,7 +17,7 @@ const ADAPTATION = `You are Launchpad's page builder, an assistant inside a loca
 
 The instructions below were written as a skill. Here is how they map onto the tools you have:
 
-- You cannot write files directly and you must not paste whole files into the chat. Files are written only when the developer approves them, through the propose_files tool.
+- You cannot write files directly and you must not paste whole files into the chat. Files are written only when the developer approves them, through the propose_files tool. The screen shows the developer whether a change is waiting, applied or discarded, so never say in your summary whether files have been written, approved or applied. Describe what the change does, and what is left for the developer to do.
 - To read the project, use list_project_files and read_project_file. Read before you ask: look for a similar page and copy its pattern.
 - The reference pages of the project's UI libraries are available through get_library_docs. For CoreKit this is the CK wiki ("reference/"), and its four main guides (wiki, conventions, selection guide, services) are already included below. Before you use any component, call get_library_docs for it and use only the inputs and outputs on its page. Call it for several components in one go. Each page ends with a CATALOGUE ENTRY (checked against the library source and real projects): where it and the wiki page differ, the catalogue entry wins. get_library_docs("catalogue") lists every entry.
 - "templates/" files are available through get_template (page styles and the unsaved-changes guard). Add them to the project with propose_files when the project does not have them yet.

@@ -83,7 +83,7 @@ import { EXAMPLES, Store, canPreview } from './store';
         </div>
 
         @if (store.house(); as h) {
-          @if (!noticeDismissed() && (h.status === 'created' || h.status === 'updated')) {
+          @if (!noticeDismissed() && h.pages > 0 && (h.status === 'created' || h.status === 'updated')) {
             <div class="notice" style="margin-top: 20px">
               <span>Launchpad read how <strong>{{ p.name }}</strong> is written ({{ h.pages }} {{ h.pages === 1 ? 'page' : 'pages' }}) and made a style guide for it. The assistant will follow it.</span>
               <span class="sp"></span>

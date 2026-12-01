@@ -533,6 +533,7 @@ form = this.fb.group({ delivery: ['pickup'] });
   - Many options: `ck-multi-select-2`. Yes/No: `ck-toggle` or `ck-checkbox`.
   - To block submit on an unselected group set `[required]="true"` explicitly and call `markAllAsTouched()` on submit. The default asterisk alone does nothing.
 - **Gotchas seen in practice:** None in our projects (unused). Source: the asterisk appears by default even though nothing is validated; an empty `data` array renders no options and no loading state.
+  - **Unstyled in 22.3.4 (found by building a page and looking at it).** The component's own stylesheet is empty. Its template renders `<ul class="col-sm-12 dflex radiobtn">` with `<li class="form-group">` items, and no stylesheet in the library defines `.radiobtn` or `.dflex` (the library's `.radioBtn` rule is scoped to `ck-input`, and has a capital B). The result is a bulleted vertical list with default radio buttons. A page that uses `app-ck-radio` should add, in its own stylesheet, a rule for the group (for example `.radiobtn { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0; padding: 0; list-style: none; }`), and check it in the preview.
 - **Unsure:** None found.
 
 ---

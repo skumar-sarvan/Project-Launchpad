@@ -207,7 +207,7 @@ export function createApp(deps: AppDeps) {
   async function settingsView(force: boolean) {
     const assistant = await resolveAssistant(force);
     const claude = deps.claude ? await deps.claude.status(force) : null;
-    return { ...deps.settings.publicSettings(), models: MODELS, ccModels: CC_MODELS, claude, assistant: assistant.ok ? { ready: true, kind: assistant.kind, message: assistant.kind === 'claude-code' ? 'The assistant uses Claude Code.' : 'The assistant uses your API key.' } : { ready: false, kind: null, message: assistant.message } };
+    return { ...deps.settings.publicSettings(), models: MODELS, ccModels: CC_MODELS, claude, assistant: assistant.ok ? { ready: true, kind: assistant.kind, message: assistant.kind === 'claude-code' ? (claude?.message ? `The assistant uses Claude Code. ${claude.message}` : 'The assistant uses Claude Code.') : 'The assistant uses your API key.' } : { ready: false, kind: null, message: assistant.message } };
   }
 
   // Launchpad reports on itself, so the wizard can say plainly whether it is ready.

@@ -19,7 +19,7 @@ This guide was made from the package's typings (version 19.0.12) and from how a 
 
 | Need | Use |
 | --- | --- |
-| A complete login form | `<ck-login>` (inputs: `heading`, `subHeading`, `buttonText`, `showForgot`, `showGoogleLogin`, `showMicrosoftLogin`, `showFacebookLogin`; output: `forgotPassword`) |
+| A complete login form | `<ck-login>` (inputs: `heading`, `subHeading`, `buttonText`, `showForgot`, `showGoogleLogin`, `showMicrosoftLogin`, `showFacebookLogin`; output: `forgotPassword`). Since 22.0.1 it also has `overrides` (a `CKLoginOverrides` object that replaces steps of the login flow: `initForm`, `onSubmit`, `handleLoginResponse`, `handleLoginSuccess`, `setData`, `afterLoginSuccess`, `handleTwoFactor`, `handleMultipleTenants`, social sign-in starters) and the booleans `showRules` and `showMeter`. |
 | A custom login form | `AuthService.Login`, then `CKAuthService.SaveUser` |
 | Forgot password, three steps | `<ck-forgot-password-request>` then `<ck-forgot-password-verify>` then `<ck-forgot-password-reset>`, or `PasswordService.sendOTP`, `verifyOTP`, `ResetPassword` |
 | Verify an account, set a first password | `<ck-account-verify>`, or `PasswordService.accountSendVerification`, `accountVerify`, `passwordSet` |
@@ -28,6 +28,10 @@ This guide was made from the package's typings (version 19.0.12) and from how a 
 | User menu in the header | `<app-ck-user-menu-popup>` (input `menuItems`; output `menuSelect`) |
 | Protect routes | `canActivate: [CKAuthGuard]`, public pages `canActivate: [CKGuestGuard]` |
 | Calls with the stored token | `HttpHelper` (`get`, `post`, `put`, `patch`, `delete`). Check an existing service in the project first and follow it. |
+
+## Newer inputs (22.0.1)
+
+Checked against the published `@ck-core/ck-auth` 22.0.1 typings; the skill was first learned from 19.0.12. `ck-login`, `ck-account-verify` and `ck-forgot-password-reset` take `showRules` and `showMeter` (booleans; the typings do not say more, so confirm the effect in the preview before relying on it). `ck-login`, `ck-forgot-password-request`, `ck-forgot-password-verify`, `ck-otp-verify`, `ck-account-verify` and `ck-forgot-password-reset` each take `overrides`, an object of functions that replaces a step of that component's flow (types `CKLoginOverrides`, `CKForgotPasswordOverrides`, `CKOtpVerifyOverrides`, `CKAccountVerifyOverrides`, all exported from the package). Prefer the defaults. Use `overrides` only when the project already does.
 
 ## Routes
 

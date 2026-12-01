@@ -465,7 +465,7 @@ type Tab = 'changes' | 'preview' | 'history';
                         <button type="button" class="btn sm" (click)="preview.openTab(route())">Open ↗</button>
                         <button type="button" class="btn sm" [disabled]="preview.busy()" (click)="preview.stop()">Stop</button>
                       </div>
-                      <div class="hint">Seeing a sign-in page? The page is probably behind the project's own login. Sign in once in the frame, then press Refresh.</div>
+                      @if (hasLogin()) { <div class="hint">Seeing a sign-in page? The page is probably behind the project's own login. Sign in once in the frame, then press Refresh.</div> }
                       @for (k of [frameKey()]; track k) {
                         <iframe [title]="'Preview of ' + store.project()?.name" [src]="frameSrc()"></iframe>
                       }
@@ -617,6 +617,7 @@ export class Assist implements OnDestroy {
     const l = this.latest();
     return !!l && !l.outcome;
   });
+  protected readonly hasLogin = computed(() => !!this.store.project()?.skills?.some((s) => s.id === 'ck-auth'));
   protected readonly route = computed(() => this.latest()?.previewRoute || this.store.target()?.route || '/');
   /** The address the frame shows. It is set when the preview first runs and when the developer presses Refresh, and at no other time. */
   protected readonly frameSrc = signal<SafeResourceUrl | null>(null);

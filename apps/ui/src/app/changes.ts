@@ -98,6 +98,8 @@ import type { ApplyResult, ProposalFile, RedoResult, UndoResult } from './core/m
       padding: 12px 20px;
       border-top: 1px solid var(--line);
       background: var(--panel);
+      /* Covers the strip of the pane padding below the bar, so no diff line shows through under it. */
+      box-shadow: 0 16px 0 0 var(--panel);
     }
     .small {
       font-size: 12px;

@@ -166,7 +166,7 @@ The server tests use a scripted stand-in for Claude, so they run without an API 
 - The folder window is your computer's own. On Windows it is the classic folder window from Windows PowerShell, with a "Make New Folder" button. If PowerShell 7 (`pwsh`) is installed, the newer Explorer-style window is used instead. On macOS and Linux it uses `osascript`, `zenity` or `kdialog`. If none works, Launchpad asks for a pasted path.
 - The CK controls are set up from the wiki's instructions, and checked by building the new project. The set-up has been tested up to the CoreKit login, but not against the real package, because that needs a CoreKit login this work did not have.
 - The planner, the assistant and the guide writer were tried with a real key on a small test project (see the changelog for what was found). The CoreKit path (creating a project with the CK controls and ck-auth) still needs a CoreKit sign-in, so it has not been run end to end.
-- The ck-auth skill was learned from version 19.0.12. Angular 22 projects use a newer package, so details may differ until the skill is learned again from it.
+- The ck-auth skill was first learned from 19.0.12 and checked against 22.0.1 on 2026-12-01 (same ten components; three newer inputs added to the guide: `overrides`, `showRules`, `showMeter`).
 - The screens use their own plain CSS, not `ck-controls` yet. The pages Launchpad writes use `ck-controls` 22.3.x.
 - Pages it writes have not been compiled by Launchpad. Run the project's build after applying files.
 - No usage log or spending limit yet. Claude usage counts against your Claude plan.

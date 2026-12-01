@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 No version of Launchpad has been released. While Launchpad is in planning, this section records plan versions (`docs/LAUNCHPAD-PLAN.md`). The first software release will be the first numbered entry.
 
+### Tester pass and fixes (not released) - 2026-12-01
+
+Found by creating a project and using every screen in a browser.
+
+- **Added:** the CoreKit components catalogue (`skill/ck-page-builder/reference/components.md`, 67 entries, checked against ck-controls 22.3.4). Each control page the assistant reads now ends with its catalogue entry, and entries that only exist in the catalogue are served too.
+- **Fixed:** CK Grid was installed without AG Grid and pinned to 22.0.0. It is now `~22.3.0` with AG Grid 36.3.
+- **Fixed:** the Skills screen showed CoreKit 22.3.3 as the known version. It now reports the version the catalogue was checked against (22.3.4). Other projects' learned styles are hidden behind a toggle.
+- **Fixed:** auth and grid no longer appear as separate choices under "UI library" on the new-project screen.
+- **Fixed:** the assistant no longer says whether files have been written (the screen shows it), the preview's sign-in hint shows only for projects with ck-auth, the "made a style guide" notice is hidden for projects with no pages, and the diff action bar covers the strip below it.
+- **Changed:** Settings shows Claude Code's version and sign-in. The ck-auth skill is checked against 22.0.1 and gains three inputs.
+- **Known:** `ck-radio` ships with an empty stylesheet, so a page that uses it needs its own rule (recorded in the catalogue).
+
 ### New interface, built from scratch (not released) - 2026-12-01
 
 Requested by the owner after the changes to the old screens still looked different from the approved mockup. **API level 9** (restart Launchpad).
