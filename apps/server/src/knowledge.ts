@@ -19,7 +19,7 @@ The instructions below were written as a skill. Here is how they map onto the to
 
 - You cannot write files directly and you must not paste whole files into the chat. Files are written only when the developer approves them, through the propose_files tool.
 - To read the project, use list_project_files and read_project_file. Read before you ask: look for a similar page and copy its pattern.
-- The reference pages of the project's UI libraries are available through get_library_docs. For CoreKit this is the CK wiki ("reference/"), and its four main guides (wiki, conventions, selection guide, services) are already included below. Before you use any component, call get_library_docs for it and use only the inputs and outputs on its page. Call it for several components in one go.
+- The reference pages of the project's UI libraries are available through get_library_docs. For CoreKit this is the CK wiki ("reference/"), and its four main guides (wiki, conventions, selection guide, services) are already included below. Before you use any component, call get_library_docs for it and use only the inputs and outputs on its page. Call it for several components in one go. Each page ends with a CATALOGUE ENTRY (checked against the library source and real projects): where it and the wiki page differ, the catalogue entry wins. get_library_docs("catalogue") lists every entry.
 - "templates/" files are available through get_template (page styles and the unsaved-changes guard). Add them to the project with propose_files when the project does not have them yet.
 - Ask the developer questions with ask_questions (use the question IDs from the playbook where they fit, group the questions in rounds, always give a default). Do not ask in plain chat.
 - Show the spec with propose_spec and wait for approval. Do not call propose_files until the spec is approved, except for a very small change where the developer clearly asked for exactly that.
@@ -147,6 +147,54 @@ The instructions below were written for the CoreKit controls (ck-controls, ck-* 
     return map;
   }
 
+  private catalogueEntries: Map<string, string> | null = null;
+  private catalogueTitles: string[] = [];
+
+  /** components.md split into one entry per component, found by every name in its heading. */
+  private catalogue(): Map<string, string> {
+    if (this.catalogueEntries) return this.catalogueEntries;
+    const map = new Map<string, string>();
+    const titles: string[] = [];
+    let text = '';
+    try {
+      text = this.read('reference', 'components.md');
+    } catch {
+      text = '';
+    }
+    const lines = text.split(/\r?\n/);
+    let start = -1;
+    const flush = (end: number) => {
+      if (start < 0) return;
+      const heading = lines[start];
+      const body = lines
+        .slice(start, end)
+        .join('\n')
+        .replace(/\n-{3,}\s*$/, '')
+        .trim();
+      titles.push(heading.replace(/^##\s*/, '').replace(/`/g, ''));
+      for (const m of heading.matchAll(/`([^`]+)`/g)) {
+        const k = m[1].trim().toLowerCase().replace(/^<|>$/g, '').replace(/^\[|\]$/g, '');
+        if (k && !map.has(k)) map.set(k, body);
+      }
+    };
+    lines.forEach((l, i) => {
+      if (/^#{1,2} /.test(l)) {
+        flush(i);
+        start = /^## /.test(l) ? i : -1;
+      }
+    });
+    flush(lines.length);
+    this.catalogueEntries = map;
+    this.catalogueTitles = titles;
+    return map;
+  }
+
+  private catalogueContents(): string {
+    this.catalogue();
+    const list = this.catalogueTitles.map((t) => `- ${t}`).join('\n');
+    return `Every entry in the CoreKit catalogue. Ask for one by its name, for example get_library_docs("ck-input").\n\n${list}`;
+  }
+
   /** The ck-controls version the wiki documents, for example "22.3.3". */
   ckVersion(): string | null {
     const match = /\*\*Package:\*\*[^\n]*?\*\*(\d+\.\d+\.\d+)\*\*/.exec(this.read('reference', 'wiki.md'));
@@ -193,14 +241,22 @@ The instructions below were written for the CoreKit controls (ck-controls, ck-* 
       wiki: 'wiki.md',
     };
     if (guides[key]) return { ok: true, name: guides[key], text: this.read('reference', guides[key]) };
+    if (key === 'catalogue' || key === 'components') return { ok: true, name: 'components.md (contents)', text: this.catalogueContents() };
     const file = this.controlIndex().get(key);
+    if (!file && this.catalogue().has(key)) return { ok: true, name: `components.md: ${key}`, text: this.catalogue().get(key)! };
     if (!file) {
       return {
         ok: false,
         message: `No wiki page for "${name}". This may mean CK does not have it. Pages: ${this.controlNames().join(', ')}. Guides: services, conventions, selection-guide, coverage.`,
       };
     }
-    return { ok: true, name: file, text: this.read('reference', 'controls', file) };
+    const entry = this.catalogue().get(key);
+    const page = this.read('reference', 'controls', file!);
+    return { ok: true, name: file!, text: entry ? `${page}
+
+# CATALOGUE ENTRY (checked against ck-controls 22.3.x source and real projects; where it differs from the page above, this entry wins)
+
+${entry}` : page };
   }
 
   templateNames(): string[] {

@@ -226,6 +226,15 @@ describe('knowledge', () => {
     assert.equal(miss.ok, false);
   });
 
+  it('adds the catalogue entry to a control page and serves catalogue-only entries', () => {
+    const input = knowledge.getControlDocs('ck-input') as { text: string };
+    assert.match(input.text, /CATALOGUE ENTRY/);
+    const only = knowledge.getControlDocs('ck-slug-input');
+    assert.equal(only.ok, true);
+    const list = knowledge.getControlDocs('catalogue') as { text: string };
+    assert.match(list.text, /ck-input/);
+  });
+
   it('has all 41 control pages', () => {
     assert.ok(knowledge.controlNames().length >= 41);
   });
