@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { Changes } from './changes';
@@ -234,6 +234,55 @@ type Tab = 'changes' | 'preview' | 'history';
       background: var(--soft);
       color: var(--muted);
     }
+    .hsum {
+      display: -webkit-box;
+      overflow: hidden;
+      font-weight: 600;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+    }
+    .hsum.open {
+      display: block;
+    }
+    .more {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--accent);
+      font-size: 12px;
+    }
+    .seg {
+      display: inline-flex;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    .seg button {
+      padding: 4px 12px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--muted);
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .seg button:last-child {
+      border-right: 0;
+    }
+    .seg button.on {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .frame .hint {
+      padding: 4px 10px;
+      border-bottom: 1px solid var(--line);
+      background: var(--soft);
+      color: var(--muted);
+      font-size: 12px;
+    }
     .frame iframe {
       flex: 1;
       width: 100%;
@@ -266,7 +315,7 @@ type Tab = 'changes' | 'preview' | 'history';
   `,
   template: `
     <div class="sub">
-      <button type="button" class="btn" [disabled]="busy()" (click)="back()">← Pages</button>
+      <button type="button" class="btn" (click)="back()">← Pages</button>
       <b>{{ store.target()?.name ?? 'New page' }}</b>
       @if (store.target()?.route; as r) { <code class="muted">{{ r }}</code> }
       <span class="tag">{{ store.target() ? 'Editing' : 'New' }}</span>
@@ -380,7 +429,7 @@ type Tab = 'changes' | 'preview' | 'history';
             Changes @if (pending()) { <span style="color: var(--warn)" aria-label="Waiting for your review">●</span> }
           </button>
           <button type="button" role="tab" class="tab" [class.on]="tab() === 'preview'" [attr.aria-selected]="tab() === 'preview'" (click)="tab.set('preview')">Preview @if (stale()) { <span style="color: var(--warn)" aria-label="Changes detected">●</span> }</button>
-          <button type="button" role="tab" class="tab" [class.on]="tab() === 'history'" [attr.aria-selected]="tab() === 'history'" (click)="tab.set('history'); loadHistory()">History</button>
+          <button type="button" role="tab" class="tab" [class.on]="tab() === 'history'" [attr.aria-selected]="tab() === 'history'" (click)="tab.set('history'); scope.set('page'); loadHistory()">History</button>
         </div>
 
         <div class="pane" role="tabpanel">
@@ -416,6 +465,7 @@ type Tab = 'changes' | 'preview' | 'history';
                         <button type="button" class="btn sm" (click)="preview.openTab(route())">Open ↗</button>
                         <button type="button" class="btn sm" [disabled]="preview.busy()" (click)="preview.stop()">Stop</button>
                       </div>
+                      <div class="hint">Seeing a sign-in page? The page is probably behind the project's own login. Sign in once in the frame, then press Refresh.</div>
                       @for (k of [frameKey()]; track k) {
                         <iframe [title]="'Preview of ' + store.project()?.name" [src]="frameSrc()"></iframe>
                       }
@@ -446,19 +496,29 @@ type Tab = 'changes' | 'preview' | 'history';
               }
             }
             @case ('history') {
-              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px">
-                <span class="muted">Changes made by Launchpad in this project</span>
+              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap">
+                @if (store.target(); as t) {
+                  <span class="seg" role="group" aria-label="Which changes to show">
+                    <button type="button" [class.on]="scope() === 'page'" (click)="scope.set('page')">{{ t.name }}</button>
+                    <button type="button" [class.on]="scope() === 'all'" (click)="scope.set('all')">Whole project</button>
+                  </span>
+                } @else {
+                  <span class="muted">Changes made by Launchpad in this project</span>
+                }
                 <span class="sp"></span>
                 @if (tokens().input + tokens().output > 0) {
                   <span class="muted" style="font-size: 12px">{{ tokens().input | number }} in · {{ tokens().output | number }} out</span>
                 }
               </div>
               <div class="card">
-                @for (h of history(); track h.id) {
-                  <div class="row">
+                @for (h of shownHistory(); track h.id) {
+                  <div class="row" style="align-items: flex-start">
                     <div style="min-width: 0">
-                      <div style="font-weight: 600">{{ h.summary }}</div>
-                      <div class="muted" style="font-size: 12px">{{ h.files.length }} file{{ h.files.length === 1 ? '' : 's' }} · {{ when(h.time) }}</div>
+                      <div class="hsum" [class.open]="openIds().has(h.id)">{{ h.summary }}</div>
+                      @if (h.summary.length > 160) {
+                        <button type="button" class="more" (click)="toggleOpen(h.id)">{{ openIds().has(h.id) ? 'Show less' : 'Show more' }}</button>
+                      }
+                      <div class="muted" style="font-size: 12px; margin-top: 2px">{{ h.files.length }} file{{ h.files.length === 1 ? '' : 's' }} · {{ when(h.time) }}</div>
                     </div>
                     <span class="sp"></span>
                     @if (h.undoneAt) {
@@ -469,9 +529,14 @@ type Tab = 'changes' | 'preview' | 'history';
                     }
                   </div>
                 } @empty {
-                  <div class="empty" style="margin: 28px auto">Nothing yet.</div>
+                  <div class="empty" style="margin: 28px auto">
+                    @if (store.target() && scope() === 'page') { Nothing has been changed on this page yet. } @else { Nothing yet. }
+                  </div>
                 }
               </div>
+              @if (store.target() && scope() === 'page' && hiddenCount() > 0) {
+                <p class="muted" style="margin: 8px 0 0; font-size: 12px">{{ hiddenCount() }} other change{{ hiddenCount() === 1 ? '' : 's' }} in the project. <button type="button" class="more" (click)="scope.set('all')">Show all</button></p>
+              }
               @if (historyMessage()) {
                 <div class="notice" style="margin-top: 10px">{{ historyMessage() }}</div>
               }
@@ -504,6 +569,32 @@ export class Assist implements OnDestroy {
   protected readonly history = signal<HistoryEntry[]>([]);
   protected readonly changing = signal<string | null>(null);
   protected readonly historyMessage = signal('');
+  /** Show the changes to this page, or to the whole project. */
+  protected readonly scope = signal<'page' | 'all'>('page');
+  protected readonly openIds = signal<ReadonlySet<string>>(new Set());
+
+  private static norm(p: string): string {
+    return p.split(String.fromCharCode(92)).join('/').toLowerCase();
+  }
+
+  /** The history for the page being changed (a change counts when it touched any of the page's files), or everything. */
+  protected readonly shownHistory = computed(() => {
+    const all = this.history();
+    const page = this.store.target();
+    if (!page || this.scope() === 'all') return all;
+    const mine = new Set(page.files.map(Assist.norm));
+    return all.filter((h) => h.files.some((f) => mine.has(Assist.norm(f.path))));
+  });
+  protected readonly hiddenCount = computed(() => this.history().length - this.shownHistory().length);
+
+  protected toggleOpen(id: string): void {
+    this.openIds.update((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
   protected readonly frameKey = signal(0);
 
   private nextId = 1;
@@ -573,6 +664,19 @@ export class Assist implements OnDestroy {
         if (!running) this.frameSrc.set(null);
       });
     });
+    // Opened from the Pages list with the preview button: show the preview, and start it if it is not running.
+    effect(() => {
+      const wanted = this.store.assistTab();
+      if (!wanted) return;
+      untracked(() => {
+        this.store.assistTab.set(null);
+        this.tab.set(wanted);
+        if (wanted === 'preview') {
+          if (this.preview.status().state === 'running') this.reload();
+          else if (this.preview.status().state !== 'starting') void this.preview.start();
+        }
+      });
+    });
     // A different project means a new conversation.
     effect(() => {
       this.store.sessionId();
@@ -583,12 +687,21 @@ export class Assist implements OnDestroy {
     });
   }
 
+  /** A refresh or a closed tab while the assistant is working would lose the request, so the browser asks first. */
+  @HostListener('window:beforeunload', ['$event'])
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.busy()) return;
+    event.preventDefault();
+    event.returnValue = '';
+  }
+
   ngOnDestroy(): void {
     this.controller?.abort();
     if (this.timer) clearInterval(this.timer);
   }
 
   protected back(): void {
+    if (this.busy() && !confirm('The assistant is still working. If you leave, it stops and this request is lost. Leave anyway?')) return;
     this.controller?.abort();
     this.store.target.set(null);
     void this.store.loadPages();

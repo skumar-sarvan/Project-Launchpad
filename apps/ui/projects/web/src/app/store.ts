@@ -33,6 +33,32 @@ export const ACTIONS: { label: string; text: string }[] = [
 export const EXAMPLES = ['A contact form with name, email, topic and message', 'A customers list with search, filters and paging', 'An edit page for a customer with validation'];
 
 const THEME_KEY = 'launchpad.theme';
+const WHERE_KEY = 'launchpad.where';
+
+/** Where the developer was, so a refresh puts them back in the same project, screen and page. */
+interface Where {
+  path: string;
+  screen: Screen;
+  targetId: string | null;
+}
+
+function loadWhere(): Where | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(WHERE_KEY) ?? 'null') as Where | null;
+    return v && typeof v.path === 'string' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveWhere(where: Where | null): void {
+  try {
+    if (where) localStorage.setItem(WHERE_KEY, JSON.stringify(where));
+    else localStorage.removeItem(WHERE_KEY);
+  } catch {
+    /* not remembering is fine */
+  }
+}
 
 function loadTheme(): Theme {
   try {
@@ -63,6 +89,10 @@ export class Store {
   readonly recents = signal<string[]>(loadRecents());
   readonly theme = signal<Theme>(loadTheme());
   readonly settingsOpen = signal(false);
+  /** True while the project from before a refresh is being opened again. */
+  readonly restoring = signal(false);
+  /** The tab the assistant should show when it opens (for example the preview, from the Pages list). Used once. */
+  readonly assistTab = signal<'changes' | 'preview' | 'history' | null>(null);
 
   /** The page being changed. Null means a new page. */
   readonly target = signal<PageInfo | null>(null);
@@ -91,6 +121,14 @@ export class Store {
         /* the choice is just not remembered */
       }
     });
+    // Remember where the developer is. Not while the last place is being restored.
+    effect(() => {
+      const project = this.project();
+      const screen = this.screen();
+      const target = this.target();
+      if (this.restoring() || !project) return;
+      saveWhere({ path: project.root, screen, targetId: target?.id ?? null });
+    });
   }
 
   async init(): Promise<void> {
@@ -101,6 +139,30 @@ export class Store {
       this.settings.set(await this.api.request<Settings>('GET', '/api/settings'));
     } catch (e) {
       this.startupError.set(e instanceof Error ? e.message : 'Cannot reach Launchpad.');
+      return;
+    }
+    const where = loadWhere();
+    if (where) await this.restore(where);
+  }
+
+  /** Opens the project the developer was in before a refresh, on the screen and page they were on. */
+  private async restore(where: Where): Promise<void> {
+    this.restoring.set(true);
+    try {
+      await this.openProject(where.path);
+      if (where.screen === 'assist') {
+        await this.loadPages();
+        this.target.set(this.pages()?.find((p) => p.id === where.targetId) ?? null);
+        this.screen.set('assist');
+      } else if (where.screen === 'skills' || where.screen === 'new') {
+        this.screen.set(where.screen);
+      }
+    } catch {
+      // The folder is gone, or could not be opened. Start from the Projects screen.
+      saveWhere(null);
+      this.closeProject();
+    } finally {
+      this.restoring.set(false);
     }
   }
 
@@ -136,6 +198,7 @@ export class Store {
   }
 
   closeProject(): void {
+    saveWhere(null);
     this.project.set(null);
     this.sessionId.set(null);
     this.skills.set([]);
@@ -177,6 +240,14 @@ export class Store {
   editPage(page: PageInfo, instruction?: string, label?: string): void {
     this.target.set(page);
     this.firstRequest.set(instruction ? { text: editPrompt(page, instruction), label: label ?? `${page.name}: ${instruction}` } : null);
+    this.screen.set('assist');
+  }
+
+  /** Shows a page running, on the right of the assistant, without starting a change. */
+  previewPage(page: PageInfo): void {
+    this.target.set(page);
+    this.firstRequest.set(null);
+    this.assistTab.set('preview');
     this.screen.set('assist');
   }
 

@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Launchpad theme wizard mockup</title>
+<style>
+  :root {
+    --bg: #fafafa; --panel: #fff; --ink: #111827; --muted: #6b7280; --line: #e5e7eb; --soft: #f3f4f6;
+    --accent: #4f46e5; --accent-ink: #fff; --accent-soft: #eef2ff; --ok: #16a34a; --ok-soft: #f0fdf4;
+    --warn: #d97706; --warn-soft: #fffbeb; --bad: #dc2626; --bad-soft: #fef2f2; --add: #ecfdf5; --radius: 12px;
+    --shadow: 0 1px 2px rgb(0 0 0 / .05), 0 4px 16px rgb(0 0 0 / .04);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b0d12; --panel: #12151c; --ink: #e5e7eb; --muted: #9ca3af; --line: #232833; --soft: #181c25;
+      --accent: #818cf8; --accent-ink: #0b0d12; --accent-soft: #1e2145; --ok: #4ade80; --ok-soft: #10261a;
+      --warn: #fbbf24; --warn-soft: #2a2110; --bad: #f87171; --bad-soft: #321417; --add: #0f2a1d; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+  .mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--accent); color: var(--accent-ink); font-size: 13px; }
+  .crumb { color: var(--muted); } .crumb b { color: var(--ink); font-weight: 600; }
+  .sp { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); white-space: nowrap; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 500; }
+  .btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 500; }
+  .btn.ghost { border-color: transparent; background: none; color: var(--muted); }
+  .btn.sm { padding: 3px 10px; font-size: 13px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 12px; }
+  .tag.g { background: var(--ok-soft); color: var(--ok); } .tag.w { background: var(--warn-soft); color: var(--warn); } .tag.b { background: var(--bad-soft); color: var(--bad); } .tag.a { background: var(--accent-soft); color: var(--accent); }
+  .muted { color: var(--muted); }
+  .sub { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .work { display: grid; grid-template-columns: 480px minmax(0, 1fr); height: calc(100vh - 100px); }
+  .side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--panel); }
+  .tabs { display: flex; padding: 0 8px; border-bottom: 1px solid var(--line); }
+  .tab { display: flex; align-items: center; gap: 8px; padding: 12px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); }
+  .tab .n { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--soft); font-size: 11px; }
+  .tab.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  .tab.on .n { background: var(--accent); color: var(--accent-ink); }
+  .pane { display: none; flex: 1; overflow: auto; padding: 18px 20px 28px; }
+  .pane.on { display: block; }
+  h2 { margin: 0 0 2px; font-size: 17px; } .lead { margin: 0 0 16px; color: var(--muted); }
+  .lab { margin: 22px 0 8px; color: var(--muted); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  .group { padding: 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; transition: border-color .12s, box-shadow .12s; }
+  .group:hover, .group:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .grow { display: flex; align-items: center; gap: 10px; }
+  .grow label.t { font-weight: 600; }
+  .grow .hint { margin-left: auto; font-size: 12px; color: var(--muted); }
+  input[type=color] { width: 38px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+  .hex { width: 100px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font: 13px ui-monospace, Consolas, monospace; }
+  .ramp { display: flex; height: 26px; margin-top: 10px; overflow: hidden; border-radius: 8px; border: 1px solid var(--line); }
+  .ramp span { flex: 1; display: grid; place-items: center; font-size: 10px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { padding: 5px 12px; border: 0; border-right: 1px solid var(--line); background: var(--panel); color: var(--muted); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .notice { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); color: var(--muted); }
+  .notice.ok { background: var(--ok-soft); border-color: transparent; color: var(--ink); }
+  .notice.w { background: var(--warn-soft); border-color: transparent; color: var(--ink); }
+  .pairs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .pair { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; text-align: start; background: var(--panel); }
+  .pair.on { border-color: var(--accent); background: var(--accent-soft); }
+  .pair .ag { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; background: var(--soft); font-size: 20px; line-height: 1; }
+  .drop { display: grid; place-items: center; gap: 4px; padding: 22px; border: 1.5px dashed var(--line); border-radius: 10px; text-align: center; color: var(--muted); background: var(--soft); }
+  .drop.has { border-style: solid; background: var(--panel); }
+  .logo-box { display: grid; place-items: center; width: 100%; height: 64px; margin-bottom: 8px; border-radius: 8px; border: 1px solid var(--line); }
+  table.c { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.c th, table.c td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: start; }
+  table.c th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .sw { display: inline-grid; place-items: center; width: 34px; height: 22px; border-radius: 5px; font-size: 11px; font-weight: 700; border: 1px solid var(--line); }
+  .file { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+  .fh { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--soft); border-bottom: 1px solid var(--line); }
+  .diff { font: 12px/1.6 ui-monospace, Consolas, monospace; max-height: 190px; overflow: auto; }
+  .diff div { padding: 0 12px; white-space: pre; } .diff .a { background: var(--add); }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--panel); }
+  /* ---------- preview ---------- */
+  .stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .pbar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .pscroll { flex: 1; overflow: auto; padding: 24px; display: grid; justify-items: center; align-items: start; background: var(--soft); }
+  .device { width: 100%; max-width: 980px; transition: max-width .2s; }
+  .device.mobile { max-width: 390px; }
+  .dev-label { margin: 0 0 6px; color: var(--muted); font-size: 12px; text-align: center; }
+  .pv { --p:#2563eb; --p-ink:#fff; --s:#0f766e; --a:#f59e0b; --bg:#fff; --sf:#f6f7fb; --tx:#111827; --mu:#6b7280; --bd:#e5e7eb; --lk:#1d4ed8; --r:8px; --pad:16px; --hf:system-ui; --bf:system-ui; --ok:#16a34a; --wr:#d97706; --er:#dc2626;
+    border: 1px solid var(--bd); border-radius: 12px; overflow: hidden; background: var(--bg); color: var(--tx); font-family: var(--bf); box-shadow: var(--shadow); }
+  .pv h1, .pv h2, .pv h3, .pv .hd { font-family: var(--hf); }
+  .pv .hdr { display: flex; align-items: center; gap: 12px; padding: 12px var(--pad); background: var(--p); color: var(--p-ink); }
+  .pv .hdr .lg { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--r); background: rgb(255 255 255 / .2); font-weight: 700; font-size: 12px; }
+  .pv .hdr .sp { flex: 1; }
+  .pv .layout { display: grid; grid-template-columns: 170px 1fr; min-height: 420px; }
+  .device.mobile .pv .layout { grid-template-columns: 1fr; }
+  .device.mobile .pv .nav { display: none; }
+  .pv .nav { padding: var(--pad) 10px; background: var(--sf); border-right: 1px solid var(--bd); }
+  .pv .nav a { display: block; padding: 7px 10px; border-radius: var(--r); color: var(--tx); text-decoration: none; }
+  .pv .nav a.on { background: color-mix(in srgb, var(--p) 14%, transparent); color: var(--lk); font-weight: 600; }
+  .pv .main { padding: calc(var(--pad) * 1.4); display: grid; gap: calc(var(--pad) * 1); align-content: start; }
+  .pv h1 { margin: 0; font-size: 22px; }
+  .pv .mu { color: var(--mu); }
+  .pv .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pv .b { padding: 8px 14px; border: 1px solid var(--p); border-radius: var(--r); background: var(--p); color: var(--p-ink); font-family: var(--bf); }
+  .pv .b.s { background: var(--s); border-color: var(--s); color: #fff; }
+  .pv .b.o { background: transparent; color: var(--lk); }
+  .pv .b.a { background: var(--a); border-color: var(--a); color: #111; }
+  .pv .card { padding: var(--pad); border: 1px solid var(--bd); border-radius: calc(var(--r) * 1.4); background: var(--bg); }
+  .pv label { display: block; margin-bottom: 4px; font-weight: 600; }
+  .pv .in { width: 100%; padding: 8px 10px; border: 1px solid var(--bd); border-radius: var(--r); background: var(--bg); color: var(--tx); font-family: var(--bf); }
+  .pv .in.f { border-color: var(--p); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p) 30%, transparent); }
+  .pv a.l { color: var(--lk); }
+  .pv .al { padding: 9px 12px; border-radius: var(--r); border: 1px solid; }
+  .pv .al.i { background: color-mix(in srgb, var(--p) 10%, var(--bg)); border-color: color-mix(in srgb, var(--p) 35%, var(--bg)); }
+  .pv .al.ok { background: color-mix(in srgb, var(--ok) 10%, var(--bg)); border-color: color-mix(in srgb, var(--ok) 35%, var(--bg)); }
+  .pv .al.wr { background: color-mix(in srgb, var(--wr) 10%, var(--bg)); border-color: color-mix(in srgb, var(--wr) 35%, var(--bg)); }
+  .pv .al.er { background: color-mix(in srgb, var(--er) 10%, var(--bg)); border-color: color-mix(in srgb, var(--er) 35%, var(--bg)); }
+  .pv .bd { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; background: color-mix(in srgb, var(--p) 14%, transparent); color: var(--lk); }
+  .pv table { width: 100%; border-collapse: collapse; }
+  .pv th, .pv td { padding: 8px 10px; border-bottom: 1px solid var(--bd); text-align: start; }
+  .pv th { background: var(--sf); color: var(--mu); font-weight: 600; font-size: 12px; }
+  .pv .cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pad); }
+  .device.mobile .pv .cols { grid-template-columns: 1fr; }
+  /* "where is this used" */
+  body.showuse .pv [data-u] { outline: 2px dashed transparent; outline-offset: 2px; }
+  .pv .hit { outline: 2px solid #ec4899 !important; outline-offset: 2px; animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { outline-color: rgb(236 72 153 / .25); } }
+  .toast { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: none; padding: 10px 14px; border-radius: 10px; background: var(--ink); color: var(--bg); max-width: 380px; }
+  .toast.on { display: block; }
+  @media (max-width: 1000px) { .work { grid-template-columns: 1fr; height: auto; } .side { border-right: 0; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <span class="brand"><span class="mark">L</span> Launchpad</span>
+  <span class="crumb">/ <b>acme-portal</b> / Theme</span>
+  <span class="sp"></span>
+  <button class="btn ghost">Project ▾</button>
+  <button class="btn ghost">Settings ▾</button>
+</header>
+
+<div class="sub">
+  <button class="btn">← Pages</button>
+  <b>Theme</b>
+  <span class="tag w" id="state">Draft · nothing written yet</span>
+  <span class="sp"></span>
+  <button class="btn ghost sm" onclick="resetAll()">Reset to what the project has</button>
+  <button class="btn pri" onclick="go(3)">Review and apply →</button>
+</div>
+
+<div class="work">
+  <!-- ===================== LEFT: the settings ===================== -->
+  <aside class="side">
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-i="0"><span class="n">1</span> Colours</button>
+      <button class="tab" data-i="1"><span class="n">2</span> Shape and type</button>
+      <button class="tab" data-i="2"><span class="n">3</span> Logos</button>
+      <button class="tab" data-i="3"><span class="n">4</span> Review</button>
+    </div>
+
+    <!-- 1. COLOURS -->
+    <div class="pane on" id="p0">
+      <h2>Brand colours</h2>
+      <p class="lead">Pick three colours. Launchpad builds the light and dark palettes and checks they are readable.</p>
+
+      <div class="notice" style="margin-bottom: 12px">
+        <span><b>Found in this project:</b> <code>--ck-primary: #1d4ed8</code> in <code>src/styles.scss</code>, font <b>Inter</b> in <code>index.html</code>. No logo files.</span>
+        <span class="sp"></span><button class="btn sm" onclick="useFound()">Use these</button>
+      </div>
+      <div class="notice" style="margin-bottom: 16px">
+        <span>Your API has brand settings. <code id="apiurl">https://api.acme.test/brand-settings</code></span>
+        <span class="sp"></span><button class="btn sm" id="fetchbtn" onclick="fetchApi()">Fetch colours</button>
+      </div>
+
+      <div class="group" data-hl="primary">
+        <div class="grow"><label class="t">Primary</label><span class="hint">Buttons, links, header, focus</span></div>
+        <div class="grow" style="margin-top: 8px"><input type="color" id="c-primary" /><input class="hex" id="h-primary" maxlength="7" /><span class="tag" id="n-primary"></span></div>
+        <div class="ramp" id="ramp-primary"></div>
+      </div>
+      <div class="group" data-hl="secondary">
+        <div class="grow"><label class="t">Secondary</label><span class="hint">Alternative actions, tags</span></div>
+        <div class="grow" style="margin-top: 8px"><input type="color" id="c-secondary" /><input class="hex" id="h-secondary" maxlength="7" /></div>
+        <div class="ramp" id="ramp-secondary"></div>
+      </div>
+      <div class="group" data-hl="accent">
+        <div class="grow"><label class="t">Accent</label><span class="hint">Highlights, badges, charts</span></div>
+        <div class="grow" style="margin-top: 8px"><input type="color" id="c-accent" /><input class="hex" id="h-accent" maxlength="7" /></div>
+        <div class="ramp" id="ramp-accent"></div>
+      </div>
+
+      <div class="lab">Surfaces and text</div>
+      <div class="group" data-hl="surface">
+        <div class="grow"><label class="t">Tint greys with the brand colour</label></div>
+        <div style="margin-top: 8px" class="seg" id="seg-tint">
+          <button data-v="0">None</button><button data-v="1" class="on">Subtle</button><button data-v="2">Strong</button>
+        </div>
+        <p class="muted" style="margin: 8px 0 0; font-size: 12px">Backgrounds, borders and muted text get a hint of the primary hue, so the app feels designed, not generic.</p>
+      </div>
+      <div class="group">
+        <div class="grow"><label class="t">Dark mode</label></div>
+        <div style="margin-top: 8px" class="seg" id="seg-dark">
+          <button data-v="auto" class="on">Generate from the brand</button><button data-v="off">Light only</button>
+        </div>
+      </div>
+
+      <div class="lab">Status colours</div>
+      <div class="grow" style="gap: 14px; flex-wrap: wrap">
+        <span class="grow"><span class="sw" style="background:#16a34a;color:#fff">OK</span> Success</span>
+        <span class="grow"><span class="sw" style="background:#d97706;color:#fff">!</span> Warning</span>
+        <span class="grow"><span class="sw" style="background:#dc2626;color:#fff">×</span> Danger</span>
+        <span class="muted" style="font-size: 12px">Kept standard so people recognise them. Adjusted only if they fail contrast.</span>
+      </div>
+    </div>
+
+    <!-- 2. SHAPE AND TYPE -->
+    <div class="pane" id="p1">
+      <h2>Shape and type</h2>
+      <p class="lead">How rounded, how roomy, and which fonts.</p>
+
+      <div class="group" data-hl="radius">
+        <div class="grow"><label class="t">Corners</label><span class="hint" id="rl"></span></div>
+        <div style="margin-top: 8px" class="seg" id="seg-radius">
+          <button data-v="2">Sharp</button><button data-v="8" class="on">Soft</button><button data-v="14">Round</button><button data-v="24">Pill</button>
+        </div>
+      </div>
+      <div class="group" data-hl="density">
+        <div class="grow"><label class="t">Spacing</label></div>
+        <div style="margin-top: 8px" class="seg" id="seg-density">
+          <button data-v="10">Compact</button><button data-v="16" class="on">Comfortable</button><button data-v="24">Spacious</button>
+        </div>
+      </div>
+
+      <div class="lab">Fonts</div>
+      <div class="pairs" id="pairs"></div>
+      <div class="notice" style="margin-top: 10px"><span>Fonts are added to the project as packages (<code>@fontsource/…</code>), not loaded from a third party at runtime.</span></div>
+      <div class="group" style="margin-top: 12px" data-hl="type">
+        <div class="grow"><label class="t">Heading weight</label></div>
+        <div style="margin-top: 8px" class="seg" id="seg-weight"><button data-v="500">Medium</button><button data-v="600" class="on">Semibold</button><button data-v="700">Bold</button></div>
+      </div>
+    </div>
+
+    <!-- 3. LOGOS -->
+    <div class="pane" id="p2">
+      <h2>Logos</h2>
+      <p class="lead">Used in the header, sign-in page and browser tab. PNG, SVG or WebP, up to 1 MB each.</p>
+      <div class="group" data-hl="logo">
+        <label class="t" style="font-weight:600">Logo for light backgrounds</label>
+        <div class="drop" id="drop-light" style="margin-top: 8px" onclick="toggleLogo('light')"><b>Drop a file or click to choose</b><span>Saved as <code>src/assets/brand/logo.svg</code></span></div>
+      </div>
+      <div class="group" data-hl="logo">
+        <label class="t" style="font-weight:600">Logo for dark backgrounds</label>
+        <div class="drop" id="drop-dark" style="margin-top: 8px" onclick="toggleLogo('dark')"><b>Drop a file or click to choose</b><span>Optional. The light logo is used if empty.</span></div>
+      </div>
+      <div class="group" data-hl="favicon">
+        <label class="t" style="font-weight:600">Icon (square)</label>
+        <div class="drop" id="drop-icon" style="margin-top: 8px" onclick="toggleLogo('icon')"><b>Drop a file or click to choose</b><span>Favicon and app icon. At least 256 × 256.</span></div>
+      </div>
+      <div class="group">
+        <div class="grow"><label class="t">No logo yet?</label></div>
+        <div class="grow" style="margin-top: 8px"><input class="hex" style="width: 160px" id="initials" value="AP" maxlength="3" aria-label="Initials" /><span class="muted">Initials are drawn in the primary colour until you add a logo.</span></div>
+      </div>
+    </div>
+
+    <!-- 4. REVIEW -->
+    <div class="pane" id="p3">
+      <h2>Review and apply</h2>
+      <p class="lead">Checks first, then the files. Nothing is written until you press Apply.</p>
+
+      <div class="lab" style="margin-top: 0">Readability (WCAG)</div>
+      <table class="c" id="contrast"></table>
+      <div id="fixes" style="margin-top: 8px"></div>
+
+      <div class="lab">Files Launchpad will write</div>
+      <div id="files"></div>
+      <div class="notice" style="margin-top: 4px"><span>Only these three files. Existing ones are backed up first in <code>.launchpad/backups</code>, and the change shows in History so you can undo it. <b>package.json, angular.json and your components are never touched.</b></span></div>
+    </div>
+
+    <div class="bar">
+      <button class="btn" onclick="go(Math.max(0, cur - 1))">Back</button>
+      <span class="sp"></span>
+      <span class="muted" id="stepnote" style="font-size: 12px"></span>
+      <button class="btn pri" id="nextbtn" onclick="next()">Next</button>
+    </div>
+  </aside>
+
+  <!-- ===================== RIGHT: the live preview ===================== -->
+  <section class="stage">
+    <div class="pbar">
+      <div class="seg" id="seg-mode"><button data-v="light" class="on">Light</button><button data-v="dark">Dark</button></div>
+      <div class="seg" id="seg-dev"><button data-v="desktop" class="on">Desktop</button><button data-v="mobile">Phone</button></div>
+      <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="showuse" checked /> Show where a setting is used</label>
+      <span class="sp"></span>
+      <span class="muted" style="font-size: 12px">A sample page. Your real pages pick the theme up from the three files.</span>
+    </div>
+    <div class="pscroll">
+      <div class="device" id="device">
+        <p class="dev-label" id="devlabel">Desktop</p>
+        <div class="pv" id="pv">
+          <div class="hdr" data-u="primary logo">
+            <span class="lg" id="pv-logo" data-u="logo">AP</span>
+            <b class="hd">Acme Portal</b>
+            <span class="sp"></span>
+            <span style="opacity:.9">Sign out</span>
+          </div>
+          <div class="layout">
+            <div class="nav" data-u="surface"><a class="on" data-u="primary">Dashboard</a><a>Customers</a><a>Orders</a><a>Reports</a></div>
+            <div class="main">
+              <div><h1 data-u="type">Customers</h1><div class="mu" data-u="surface">Manage everyone you work with.</div></div>
+              <div class="row" data-u="radius">
+                <button class="b" data-u="primary radius">Add customer</button>
+                <button class="b s" data-u="secondary radius">Import</button>
+                <button class="b o" data-u="primary radius">Export</button>
+                <button class="b a" data-u="accent radius">Upgrade</button>
+                <span class="bd" data-u="primary">12 new</span>
+              </div>
+              <div class="cols">
+                <div class="card" data-u="surface radius density">
+                  <h3 style="margin: 0 0 8px" data-u="type">Search</h3>
+                  <label>Email</label><input class="in f" data-u="primary radius" value="jo@acme.test" />
+                  <div class="mu" style="margin-top: 6px">Focus ring uses the primary colour.</div>
+                  <p style="margin: 10px 0 0">Need help? <a class="l" data-u="primary">Read the guide</a></p>
+                </div>
+                <div class="card" data-u="radius density" style="display:grid;gap:8px">
+                  <div class="al i" data-u="primary radius">Info: your trial ends in 5 days.</div>
+                  <div class="al ok" data-u="status radius">Saved. Changes are live.</div>
+                  <div class="al wr" data-u="status radius">Heads up: two records are incomplete.</div>
+                  <div class="al er" data-u="status radius">Could not reach the server.</div>
+                </div>
+              </div>
+              <div class="card" data-u="radius density" style="padding:0;overflow:hidden">
+                <table><thead><tr><th>Name</th><th>Plan</th><th>Status</th></tr></thead>
+                  <tbody><tr><td>Jo Smith</td><td>Pro</td><td><span class="bd" data-u="primary">Active</span></td></tr>
+                  <tr><td>Sam Lee</td><td>Starter</td><td><span class="bd" data-u="primary">Active</span></td></tr>
+                  <tr><td>Alex Wu</td><td>Pro</td><td class="mu">Invited</td></tr></tbody></table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const DEFAULT = { primary: '#2563eb', secondary: '#0f766e', accent: '#f59e0b', radius: 8, density: 16, tint: 1, dark: 'auto', weight: 600, pair: 1, mode: 'light', dev: 'desktop', logos: { light: false, dark: false, icon: false } };
+  const FOUND = { primary: '#1d4ed8' };
+  const API = { primary: '#7c3aed', secondary: '#0d9488', accent: '#f97316' };
+  const PAIRS = [
+    { h: 'system-ui', b: 'system-ui', name: 'System UI', sub: 'No download, fastest', g: 'Aa' },
+    { h: "'Inter', system-ui", b: "'Inter', system-ui", name: 'Inter', sub: 'Clean and neutral', g: 'Aa' },
+    { h: "'Poppins', system-ui", b: "'Inter', system-ui", name: 'Poppins + Inter', sub: 'Friendly headings', g: 'Aa' },
+    { h: "'Merriweather', Georgia, serif", b: "'Inter', system-ui", name: 'Merriweather + Inter', sub: 'Editorial, trustworthy', g: 'Aa' },
+    { h: "'Roboto Slab', Georgia, serif", b: "'Roboto', system-ui", name: 'Roboto Slab + Roboto', sub: 'Sturdy and practical', g: 'Aa' },
+    { h: "'DM Sans', system-ui", b: "'DM Sans', system-ui", name: 'DM Sans', sub: 'Modern, a little playful', g: 'Aa' },
+  ];
+  let S = JSON.parse(JSON.stringify(DEFAULT));
+  let cur = 0;
+
+  // ---------- colour maths ----------
+  const hex2rgb = (h) => { h = h.replace('#', ''); if (h.length === 3) h = [...h].map((c) => c + c).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const rgb2hex = (r) => '#' + r.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, t) => { const x = hex2rgb(a), y = hex2rgb(b); return rgb2hex(x.map((v, i) => v + (y[i] - v) * t)); };
+  const lum = (h) => { const [r, g, b] = hex2rgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const inkOn = (bg) => (ratio('#ffffff', bg) >= ratio('#111111', bg) ? '#ffffff' : '#111111');
+  /** Moves a colour towards black (or white) in small steps until it reaches the ratio on a background. */
+  function reach(color, bg, target, dir) { let c = color, i = 0; while (ratio(c, bg) < target && i++ < 40) c = mix(c, dir === 'dark' ? '#000000' : '#ffffff', 0.06); return c; }
+  const ramp = (h) => [0.92, 0.84, 0.68, 0.5, 0.25, 0, -0.12, -0.28, -0.45, -0.62].map((t) => (t >= 0 ? mix(h, '#ffffff', t) : mix(h, '#000000', -t)));
+  const NAMES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
+  const colourName = (h) => { const [r, g, b] = hex2rgb(h); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 18) return 'Grey'; const d = mx - mn; let hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hue = (hue * 60 + 360) % 360; return hue < 20 || hue >= 340 ? 'Red' : hue < 45 ? 'Orange' : hue < 70 ? 'Yellow' : hue < 160 ? 'Green' : hue < 200 ? 'Teal' : hue < 255 ? 'Blue' : hue < 290 ? 'Purple' : 'Pink'; };
+
+  // ---------- derive the two palettes ----------
+  function derive() {
+    const p = S.primary, t = [0, 0.03, 0.07][S.tint];
+    const L = {};
+    L.bg = '#ffffff'; L.sf = mix('#f6f7fb', p, t * 1.2); L.bd = mix('#e5e7eb', p, t * 1.5);
+    L.tx = mix('#111827', p, t * 0.8); L.mu = reach(mix('#6b7280', p, t), L.bg, 4.5, 'dark');
+    L.p = p; L.pink = inkOn(p); L.lk = reach(p, L.bg, 4.5, 'dark');
+    L.ok = reach('#16a34a', L.bg, 4.5, 'dark'); L.wr = reach('#d97706', L.bg, 4.5, 'dark'); L.er = reach('#dc2626', L.bg, 4.5, 'dark');
+    const D = {};
+    D.bg = mix('#0b0d12', p, t * 1.6); D.sf = mix('#14181f', p, t * 1.8 + 0.02); D.bd = mix('#262c38', p, t * 1.8 + 0.03);
+    D.tx = '#e8eaf0'; D.mu = reach('#9aa3b2', D.bg, 4.5, 'light');
+    D.p = reach(mix(p, '#ffffff', 0.12), D.bg, 3, 'light'); D.pink = inkOn(D.p); D.lk = reach(mix(p, '#ffffff', 0.2), D.bg, 4.5, 'light');
+    D.ok = reach('#22c55e', D.bg, 4.5, 'light'); D.wr = reach('#f59e0b', D.bg, 4.5, 'light'); D.er = reach('#f87171', D.bg, 4.5, 'light');
+    return { L, D };
+  }
+
+  function paint() {
+    const { L, D } = derive();
+    const m = S.dark === 'off' ? 'light' : S.mode;
+    const k = m === 'dark' ? D : L;
+    const pv = $('#pv'), pr = PAIRS[S.pair];
+    const set = { '--p': k.p, '--p-ink': k.pink, '--s': S.secondary, '--a': S.accent, '--bg': k.bg, '--sf': k.sf, '--tx': k.tx, '--mu': k.mu, '--bd': k.bd, '--lk': k.lk, '--r': S.radius + 'px', '--pad': S.density + 'px', '--hf': pr.h, '--bf': pr.b, '--ok': k.ok, '--wr': k.wr, '--er': k.er };
+    Object.entries(set).forEach(([a, b]) => pv.style.setProperty(a, b));
+    $('#pv .hdr').style.fontWeight = 600; $$('#pv h1,#pv h3,#pv .hd').forEach((e) => (e.style.fontWeight = S.weight));
+    $('#pv-logo').textContent = ($('#initials').value || 'AP').toUpperCase();
+    ['primary', 'secondary', 'accent'].forEach((n) => { $('#c-' + n).value = S[n]; $('#h-' + n).value = S[n]; const r = $('#ramp-' + n); r.innerHTML = ramp(S[n]).map((c, i) => `<span style="background:${c};color:${inkOn(c)}">${NAMES[i]}</span>`).join(''); });
+    $('#n-primary').textContent = colourName(S.primary);
+    $('#rl').textContent = S.radius + ' px';
+    $('#state').className = 'tag w'; $('#state').textContent = 'Draft · nothing written yet';
+    $('#devlabel').textContent = S.dev === 'mobile' ? 'Phone, 390 px wide' : 'Desktop';
+    $('#device').classList.toggle('mobile', S.dev === 'mobile');
+    document.body.classList.toggle('showuse', $('#showuse').checked);
+    ['light', 'dark', 'icon'].forEach((x) => { const d = $('#drop-' + x); d.classList.toggle('has', S.logos[x]); d.innerHTML = S.logos[x] ? `<div class="logo-box" style="background:${x === 'dark' ? '#0b0d12' : '#fff'}"><b style="color:${S.primary};font-size:20px">${($('#initials').value || 'AP').toUpperCase()} logo</b></div><span>acme-logo-${x}.svg · 4 KB · <u>Replace</u> · <u>Remove</u></span>` : x === 'light' ? '<b>Drop a file or click to choose</b><span>Saved as <code>src/assets/brand/logo.svg</code></span>' : x === 'dark' ? '<b>Drop a file or click to choose</b><span>Optional. The light logo is used if empty.</span>' : '<b>Drop a file or click to choose</b><span>Favicon and app icon. At least 256 × 256.</span>'; });
+    seg('seg-tint', S.tint); seg('seg-dark', S.dark); seg('seg-radius', S.radius); seg('seg-density', S.density); seg('seg-weight', S.weight); seg('seg-mode', S.mode); seg('seg-dev', S.dev);
+    $$('#pairs .pair').forEach((e, i) => e.classList.toggle('on', i === S.pair));
+    if (S.dark === 'off') { $('#seg-mode').querySelector('[data-v=dark]').disabled = true; S.mode = 'light'; } else $('#seg-mode').querySelector('[data-v=dark]').disabled = false;
+    contrast(L, D); files(L, D);
+  }
+  const seg = (id, v) => $$('#' + id + ' button').forEach((b) => b.classList.toggle('on', String(b.dataset.v) === String(v)));
+
+  // ---------- contrast table ----------
+  function contrast(L, D) {
+    const rows = [
+      ['Body text on the page', L.tx, L.bg, D.tx, D.bg, 4.5],
+      ['Muted text on the page', L.mu, L.bg, D.mu, D.bg, 4.5],
+      ['Button label on primary', L.pink, L.p, D.pink, D.p, 4.5],
+      ['Links (primary text)', L.lk, L.bg, D.lk, D.bg, 4.5],
+      ['Primary as an outline or icon', L.p, L.bg, D.p, D.bg, 3],
+      ['Success text', L.ok, L.bg, D.ok, D.bg, 4.5],
+      ['Warning text', L.wr, L.bg, D.wr, D.bg, 4.5],
+      ['Danger text', L.er, L.bg, D.er, D.bg, 4.5],
+    ];
+    const cell = (a, b, need) => { const r = ratio(a, b); const ok = r >= need; return `<td><span class="sw" style="background:${b};color:${a}">Aa</span> ${r.toFixed(1)}:1 <span class="tag ${ok ? 'g' : 'b'}">${ok ? (r >= 7 && need === 4.5 ? 'AAA' : 'AA') : 'Fail'}</span></td>`; };
+    $('#contrast').innerHTML = '<tr><th>Pair</th><th>Light</th><th>Dark</th></tr>' + rows.map((r) => `<tr><td>${r[0]}<div class="muted" style="font-size:11px">needs ${r[5]}:1</div></td>${cell(r[1], r[2], r[5])}${S.dark === 'off' ? '<td class="muted">off</td>' : cell(r[3], r[4], r[5])}</tr>`).join('');
+    const adj = []; if (L.lk !== S.primary) adj.push(`Link colour in light mode was darkened from <code>${S.primary}</code> to <code>${L.lk}</code> to reach 4.5:1.`); if (ratio(S.primary, '#ffffff') < 3) adj.push('Your primary is very light, so it will not stand out as an outline or icon on white. Consider a darker shade.');
+    $('#fixes').innerHTML = adj.length ? adj.map((a) => `<div class="notice w" style="margin-bottom:6px">${a}</div>`).join('') : '<div class="notice ok">Everything passes WCAG AA in both modes.</div>';
+  }
+
+  // ---------- the three files ----------
+  function files(L, D) {
+    const pr = PAIRS[S.pair];
+    const json = `{\n  "version": 1,\n  "colours": { "primary": "${S.primary}", "secondary": "${S.secondary}", "accent": "${S.accent}" },\n  "shape": { "radius": ${S.radius}, "spacing": ${S.density} },\n  "type": { "heading": "${pr.h.split(',')[0].replace(/'/g, '')}", "body": "${pr.b.split(',')[0].replace(/'/g, '')}", "headingWeight": ${S.weight} },\n  "darkMode": "${S.dark}",\n  "logos": { "light": ${S.logos.light ? '"assets/brand/logo.svg"' : 'null'}, "dark": ${S.logos.dark ? '"assets/brand/logo-dark.svg"' : 'null'}, "icon": ${S.logos.icon ? '"assets/brand/icon.svg"' : 'null'} }\n}`;
+    const scss = `// Generated by Launchpad. Edit the theme in Launchpad, or change src/brand/theme.json and apply again.\n:root {\n  --brand-primary: ${L.p};\n  --brand-primary-ink: ${L.pink};\n  --brand-link: ${L.lk};\n  --brand-secondary: ${S.secondary};\n  --brand-accent: ${S.accent};\n  --surface: ${L.bg};\n  --surface-soft: ${L.sf};\n  --border: ${L.bd};\n  --text: ${L.tx};\n  --text-muted: ${L.mu};\n  --radius: ${S.radius}px;\n  --space: ${S.density}px;\n  --font-heading: ${pr.h};\n  --font-body: ${pr.b};\n  --heading-weight: ${S.weight};\n}\n` + (S.dark === 'off' ? '' : `\n@media (prefers-color-scheme: dark) {\n  :root:not([data-theme='light']) { --brand-primary: ${D.p}; --brand-link: ${D.lk}; --surface: ${D.bg}; --surface-soft: ${D.sf}; --border: ${D.bd}; --text: ${D.tx}; --text-muted: ${D.mu}; }\n}\n:root[data-theme='dark'] { --brand-primary: ${D.p}; --brand-link: ${D.lk}; --surface: ${D.bg}; --surface-soft: ${D.sf}; --border: ${D.bd}; --text: ${D.tx}; --text-muted: ${D.mu}; }\n`);
+    const ts = `// Generated by Launchpad. Reads the brand file, so components can use the values in code.\nimport theme from './theme.json';\n\nexport const BRAND = theme;\nexport const BRAND_COLOURS = theme.colours;\n`;
+    const f = (path, kind, body, note) => `<div class="file"><div class="fh"><span class="tag ${kind === 'new' ? 'g' : 'a'}">${kind}</span><b>${path.split('/').pop()}</b><code class="muted">${path.slice(0, path.lastIndexOf('/') + 1)}</code><span class="sp"></span><span class="muted" style="font-size:12px">+${body.split('\n').length}</span></div><div class="diff">${body.split('\n').map((l) => `<div class="a">+ ${l.replace(/</g, '&lt;')}</div>`).join('')}</div>${note ? `<div class="muted" style="padding:6px 12px;font-size:12px">${note}</div>` : ''}</div>`;
+    $('#files').innerHTML = f('src/brand/theme.json', 'new', json, 'The single source of truth. Launchpad reads this next time you open the theme.') + f('src/styles/_tokens.scss', 'new', scss, 'Add <code>@use \'./tokens\';</code> to styles.scss. Launchpad offers to add that one line.') + f('src/app/brand/theme.ts', 'new', ts);
+  }
+
+  // ---------- wiring ----------
+  function go(i) {
+    cur = i;
+    $$('.tab').forEach((t) => t.classList.toggle('on', +t.dataset.i === i));
+    $$('.pane').forEach((p, j) => p.classList.toggle('on', j === i));
+    $('#nextbtn').textContent = i === 3 ? 'Apply theme' : 'Next';
+    $('#nextbtn').className = 'btn ' + (i === 3 ? 'ok' : 'pri');
+    $('#stepnote').textContent = ['Step 1 of 4', 'Step 2 of 4', 'Step 3 of 4', 'Last step. Nothing is written until you apply.'][i];
+  }
+  function next() { if (cur < 3) go(cur + 1); else applyIt(); }
+  function applyIt() { $('#state').className = 'tag g'; $('#state').textContent = 'Applied · 3 files written · backed up'; toast('Theme applied. 3 files written and backed up. Undo it any time from History in the assistant.'); }
+  function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3800); }
+  function resetAll() { S = JSON.parse(JSON.stringify(DEFAULT)); paint(); toast('Back to what the project has now.'); }
+  function useFound() { S.primary = FOUND.primary; S.pair = 1; paint(); toast('Imported the colour and font found in the project.'); }
+  function fetchApi() { const b = $('#fetchbtn'); b.textContent = 'Fetching…'; b.disabled = true; setTimeout(() => { Object.assign(S, API); b.textContent = 'Fetch again'; b.disabled = false; paint(); toast('Fetched from GET /brand-settings using the address on the API screen. Colours updated, nothing written yet.'); }, 900); }
+  function toggleLogo(x) { S.logos[x] = !S.logos[x]; paint(); }
+
+  $$('.tab').forEach((t) => t.addEventListener('click', () => go(+t.dataset.i)));
+  ['primary', 'secondary', 'accent'].forEach((n) => {
+    $('#c-' + n).addEventListener('input', (e) => { S[n] = e.target.value; paint(); });
+    $('#h-' + n).addEventListener('input', (e) => { if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) { S[n] = e.target.value.toLowerCase(); paint(); } });
+  });
+  const bind = (id, key, num) => $$('#' + id + ' button').forEach((b) => b.addEventListener('click', () => { S[key] = num ? +b.dataset.v : b.dataset.v; paint(); }));
+  bind('seg-tint', 'tint', true); bind('seg-dark', 'dark'); bind('seg-radius', 'radius', true); bind('seg-density', 'density', true); bind('seg-weight', 'weight', true); bind('seg-mode', 'mode'); bind('seg-dev', 'dev');
+  $('#showuse').addEventListener('change', paint);
+  $('#initials').addEventListener('input', paint);
+  $('#pairs').innerHTML = PAIRS.map((p, i) => `<button class="pair" data-i="${i}"><span class="ag" style="font-family:${p.h}">${p.g}</span><span><b>${p.name}</b><br><span class="muted" style="font-size:12px">${p.sub}</span></span></button>`).join('');
+  $$('#pairs .pair').forEach((b) => b.addEventListener('click', () => { S.pair = +b.dataset.i; paint(); }));
+
+  // "Where is this used": hovering a setting outlines the parts of the page it changes.
+  const USE = { primary: 'primary', secondary: 'secondary', accent: 'accent', surface: 'surface', radius: 'radius', density: 'density', type: 'type', logo: 'logo', favicon: 'logo' };
+  $$('[data-hl]').forEach((g) => {
+    const on = () => { if (!$('#showuse').checked) return; const k = USE[g.dataset.hl]; $$('#pv [data-u]').forEach((e) => e.classList.toggle('hit', e.dataset.u.split(' ').includes(k))); };
+    const off = () => $$('#pv .hit').forEach((e) => e.classList.remove('hit'));
+    g.addEventListener('mouseenter', on); g.addEventListener('mouseleave', off); g.addEventListener('focusin', on); g.addEventListener('focusout', off);
+  });
+  paint(); go(0);
+</script>
+</body>
+</html>

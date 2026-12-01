@@ -188,12 +188,16 @@ import { Store } from './store';
     }
 
     <main id="main">
+      @if (store.restoring()) {
+        <div class="page" role="status"><span class="spin"></span> Opening your project again…</div>
+      } @else {
       @switch (store.screen()) {
         @case ('projects') { <lp-projects /> }
         @case ('new') { <lp-new-project /> }
         @case ('pages') { <lp-pages /> }
         @case ('assist') { <lp-assist /> }
         @case ('skills') { <lp-skills /> }
+      }
       }
     </main>
 

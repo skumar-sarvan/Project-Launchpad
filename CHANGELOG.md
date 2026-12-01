@@ -18,6 +18,9 @@ Requested by the owner after the changes to the old screens still looked differe
 - **A failed preview now shows the dev server's own log** in the Preview tab, so you see why it did not start.
 - **Served by default.** `UI_DIST` picks `apps/ui/dist/web/browser` when it exists. Set `LAUNCHPAD_UI=classic` to get the old screens. `npm run build` builds both.
 - **Start a new project** (added the same day): describe it, choose the library and folder, answer the planner's questions, edit the plan (name, version, pages), then create it with live steps, retry, CoreKit sign-in and a Show details log. Or use the quick start (name and version, no AI). Same server calls as the old wizard.
+- **Remembers where you were.** A refresh reopens the same project, screen and page (the conversation itself is not kept). **Preview** (eye) button on each page row shows that page on the right of the assistant, starting the preview if needed. The preview tab explains that a sign-in page usually means the page is behind the project's own login. Menus close each other and use icons.
+- **History is per page.** On the assistant, History shows only the changes that touched the page being edited, with a switch for the whole project; long summaries fold behind Show more.
+- **Leaving while the assistant works asks first:** a refresh or closed tab shows the browser's confirmation, and the Pages and Projects buttons ask before stopping a running request (assistant, planner and project creation).
 - **Not in the new app yet:** the Project overview and health, API and sign-in settings, the theme wizard. Use `LAUNCHPAD_UI=classic` for those for now.
 - **Verified:** the new app builds, the server serves it, and the server tests pass (301). **Not looked at in a browser, and no tests for the new screens.**
 

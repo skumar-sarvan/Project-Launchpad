@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiError, ApiService } from './core/api.service';
 import type { AskItem } from './core/chat';
@@ -404,7 +404,16 @@ export class NewProject implements OnInit, OnDestroy {
     this.pickAbort?.abort();
   }
 
+  /** Planning or creating a project is under way: a refresh or a closed tab would interrupt it, so the browser asks first. */
+  @HostListener('window:beforeunload', ['$event'])
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.busy() && !this.running()) return;
+    event.preventDefault();
+    event.returnValue = '';
+  }
+
   protected leave(): void {
+    if ((this.busy() || this.running()) && !confirm('Launchpad is still working on this. If you leave, it stops. Leave anyway?')) return;
     this.controller?.abort();
     this.store.go(this.store.project() ? 'pages' : 'projects');
   }

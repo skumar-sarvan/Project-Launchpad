@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Icon } from './icon';
 import { EXAMPLES, Store } from './store';
 
 /** Every page in the open project that can be changed with AI, and a box to describe a new one. */
 @Component({
   selector: 'lp-pages',
-  imports: [FormsModule],
+  imports: [FormsModule, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .head {
@@ -51,6 +52,9 @@ import { EXAMPLES, Store } from './store';
     }
     .go {
       color: var(--accent);
+    }
+    .iconbtn {
+      padding: 6px 9px;
     }
   `,
   template: `
@@ -124,6 +128,11 @@ import { EXAMPLES, Store } from './store';
                   </div>
                   <div class="meta">{{ pg.files[0] }} · {{ pg.files.length }} file{{ pg.files.length === 1 ? '' : 's' }}</div>
                 </div>
+                @if (pg.route && !pg.route.includes(':')) {
+                  <button type="button" class="btn iconbtn" [attr.title]="'Preview ' + pg.name + ' on the right'" [attr.aria-label]="'Preview ' + pg.name" (click)="store.previewPage(pg)"><lp-icon name="eye" /></button>
+                } @else {
+                  <button type="button" class="btn iconbtn" disabled title="This page needs a value in its address (:id), so it cannot be previewed on its own" [attr.aria-label]="'Preview ' + pg.name + ' is not available'"><lp-icon name="eye" /></button>
+                }
                 <button type="button" class="btn go" [disabled]="!store.ready()" (click)="store.editPage(pg)">Edit with AI</button>
               </div>
             } @empty {
