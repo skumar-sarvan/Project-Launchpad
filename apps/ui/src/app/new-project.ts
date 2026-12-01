@@ -477,7 +477,7 @@ export class NewProject implements OnInit, OnDestroy {
     try {
       const res = await this.api.request<{ skills: SkillSummary[] }>('GET', '/api/skills');
       const list = [...BASE_LIBRARIES];
-      for (const s of res.skills) if (s.id !== 'corekit' && s.library && !s.house) list.push({ id: s.id, label: s.name, note: 'Taught to Launchpad. The assistant sets it up as your first task.' });
+      for (const s of res.skills) if (s.id !== 'corekit' && s.library && !s.house && !s.bundled) list.push({ id: s.id, label: s.name, note: 'Taught to Launchpad. The assistant sets it up as your first task.' });
       this.libraries.set(list);
     } catch {
       /* the two built-in choices stay */

@@ -197,8 +197,20 @@ The instructions below were written for the CoreKit controls (ck-controls, ck-* 
 
   /** The ck-controls version the wiki documents, for example "22.3.3". */
   ckVersion(): string | null {
-    const match = /\*\*Package:\*\*[^\n]*?\*\*(\d+\.\d+\.\d+)\*\*/.exec(this.read('reference', 'wiki.md'));
-    return match?.[1] ?? null;
+    // The catalogue was checked against the newest build, so it names the version when it is there.
+    const sources: [string, RegExp][] = [
+      ['components.md', /\(branch `dev`, version (\d+\.\d+\.\d+)\)/],
+      ['wiki.md', /\*\*Package:\*\*[^\n]*?\*\*(\d+\.\d+\.\d+)\*\*/],
+    ];
+    for (const [file, re] of sources) {
+      try {
+        const match = re.exec(this.read('reference', file));
+        if (match) return match[1];
+      } catch {
+        /* try the next file */
+      }
+    }
+    return null;
   }
 
   controlNames(): string[] {

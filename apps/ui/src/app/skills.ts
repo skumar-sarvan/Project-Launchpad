@@ -40,7 +40,7 @@ type Stage = 'idle' | 'scanning' | 'found' | 'writing' | 'review' | 'saving';
       <p class="lead">What Launchpad knows. The AI builds pages using these. Add one by pointing the AI at a package or docs.</p>
 
       <div class="card">
-        @for (s of skills(); track s.id) {
+        @for (s of visible(); track s.id) {
           <div class="row">
             <div class="main">
               <div class="name">{{ s.name }}</div>
@@ -62,6 +62,12 @@ type Stage = 'idle' | 'scanning' | 'found' | 'writing' | 'review' | 'saving';
           </div>
         } @empty {
           <div class="row muted">Loading…</div>
+        }
+        @if (hiddenCount() > 0) {
+          <div class="row muted">
+            {{ hiddenCount() }} style{{ hiddenCount() === 1 ? '' : 's' }} learned from other projects {{ showAll() ? 'shown' : 'hidden' }}.
+            <button type="button" class="btn sm ghost" (click)="showAll.set(!showAll())">{{ showAll() ? 'Hide them' : 'Show them' }}</button>
+          </div>
         }
       </div>
 
@@ -136,6 +142,14 @@ export class Skills implements OnInit {
   private readonly api = inject(ApiService);
 
   protected readonly skills = signal<(SkillSummary & { enabled?: boolean })[]>([]);
+  protected readonly showAll = signal(false);
+  /** A project's own style belongs to that project, so other projects' styles stay out of the way until asked for. */
+  private readonly others = computed(() => {
+    const name = this.store.project()?.name;
+    return this.skills().filter((s) => s.house && (!name || !s.name.startsWith(name + ' ')));
+  });
+  protected readonly hiddenCount = computed(() => this.others().length);
+  protected readonly visible = computed(() => (this.showAll() ? this.skills() : this.skills().filter((s) => !this.others().includes(s))));
   protected readonly stage = signal<Stage>('idle');
   protected readonly source = signal('');
   protected readonly name = signal('');

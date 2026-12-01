@@ -107,7 +107,7 @@ describe('Launchpad knows itself', () => {
   it('reports its key, model, and what it knows about the CK controls', async () => {
     const health = await (await call('/api/health')).json();
     assert.equal(typeof health.hasKey, 'boolean');
-    assert.equal(health.ckVersion, '22.3.3');
+    assert.equal(health.ckVersion, '22.3.4');
     assert.ok(health.controlPages >= 41);
     assert.deepEqual(health.skillMissing, []);
     assert.equal(health.recommendedAngular, '22.3');
