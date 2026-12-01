@@ -52,6 +52,8 @@ export interface UserInput {
   text?: string;
   /** The developer's structured answer to the pending step (the form, or approval of the spec). */
   answer?: { toolUseId: string; content: string };
+  /** Quick mode: no questions and no spec. The assistant uses sensible defaults and goes straight to proposing files. */
+  quick?: boolean;
 }
 
 const MAX_STEPS = 30;

@@ -92,6 +92,7 @@ const SettingsBody = z.object({
 const MessageBody = z.object({
   text: z.string().max(20_000).optional(),
   answer: z.object({ toolUseId: z.string(), content: z.string().max(50_000) }).optional(),
+  quick: z.boolean().optional(),
 });
 const SourceSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('package'), projectPath: z.string().min(1), package: z.string().min(1).max(214) }),

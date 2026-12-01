@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +10,7 @@ export const VERSION = '0.7.0';
  * so a page that is newer than the running server says "restart Launchpad" instead of showing a confusing error.
  * Keep in step with EXPECTED_API_LEVEL in apps/ui/src/app/workspace.ts.
  */
-export const API_LEVEL = 8;
+export const API_LEVEL = 9;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -19,8 +20,10 @@ export const REPO_ROOT = path.resolve(here, '..', '..', '..');
 export const SKILL_DIR = path.join(REPO_ROOT, 'skill', 'ck-page-builder');
 /** Built-in skills besides CoreKit. */
 export const AUTH_SKILL_DIR = path.join(REPO_ROOT, 'skill', 'ck-auth');
-/** The built Angular UI, served by this server. */
-export const UI_DIST = path.join(REPO_ROOT, 'apps', 'ui', 'dist', 'ui', 'browser');
+/** The built Angular UIs. The new one (apps/ui/projects/web) is served when it has been built. Set LAUNCHPAD_UI=classic for the old one. */
+const WEB_DIST = path.join(REPO_ROOT, 'apps', 'ui', 'dist', 'web', 'browser');
+const CLASSIC_DIST = path.join(REPO_ROOT, 'apps', 'ui', 'dist', 'ui', 'browser');
+export const UI_DIST = process.env['LAUNCHPAD_UI'] !== 'classic' && fs.existsSync(path.join(WEB_DIST, 'index.html')) ? WEB_DIST : CLASSIC_DIST;
 /** Per-developer settings, outside any project. */
 export const USER_DIR = path.join(os.homedir(), '.launchpad');
 

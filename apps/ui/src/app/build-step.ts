@@ -6,9 +6,10 @@ import { AskCard } from './ask-card';
 import { type ChatItem, type ProposalOutcome, formatElapsed } from './chat';
 import { type ChangeEvent, HistoryPanel } from './history-panel';
 import { MarkdownPipe } from './markdown.pipe';
-import type { AgentEvent, HistoryEntry, RedoResult, UndoResult } from './models';
+import type { AgentEvent, HistoryEntry, PageInfo, RedoResult, UndoResult } from './models';
 import { EDIT_ACTIONS, PagesPanel, canPreview } from './pages-panel';
-import { PreviewService } from './preview.service';
+import { DomSanitizer } from '@angular/platform-browser';
+import { PreviewService, previewAddress } from './preview.service';
 import { ProposalCard } from './proposal-card';
 import { SpecCard } from './spec-card';
 import { Workspace, editPrompt } from './workspace';
@@ -39,6 +40,67 @@ export class BuildStep {
     return (this.ws.project()?.warnings ?? []).filter((w) => !(plain && /does not use a UI library Launchpad knows/.test(w)));
   });
   protected readonly canPreview = canPreview;
+  private readonly sanitizer = inject(DomSanitizer);
+
+  /** The pages list, or the assistant once a page is picked, a new page is started, or a conversation has begun. */
+  protected readonly screen = computed<'pages' | 'assist'>(() => (!this.empty() || this.ws.editTarget() || this.mode() === 'create' ? 'assist' : 'pages'));
+
+  /** What the right side of the assistant shows. */
+  protected readonly utab = signal<'changes' | 'preview' | 'history'>('changes');
+
+  protected readonly latestProposal = computed(() => {
+    const list = this.items();
+    for (let i = list.length - 1; i >= 0; i--) {
+      const item = list[i];
+      if (item.kind === 'proposal') return { item, after: list.slice(i + 1) };
+    }
+    return null;
+  });
+
+  /** A proposed change is waiting for a decision. */
+  protected readonly pendingReview = computed(() => {
+    const latest = this.latestProposal();
+    return !!latest && !latest.item.outcome;
+  });
+
+  /** The description typed on the Pages screen to start a new page. */
+  protected readonly newText = signal('');
+
+  /** Starts a new page straight from the Pages screen: opens the assistant and sends the description. */
+  protected createFromPages(): void {
+    const text = this.newText().trim();
+    if (!text) return;
+    this.newText.set('');
+    this.newPage();
+    this.draft.set(text);
+    void this.sendDraft();
+  }
+
+  protected newPage(): void {
+    this.ws.editTarget.set(null);
+    this.utab.set('changes');
+    this.mode.set('create');
+  }
+
+  /** "CoreKit controls · CoreKit auth", or "Plain Angular". */
+  protected libraryNames(): string {
+    const names = this.ws.libraries().map((s) => s.name);
+    return names.length ? names.join(' · ') : 'Plain Angular';
+  }
+
+  /** Changing this makes a new frame, which reloads the page. */
+  protected readonly frameKey = signal(0);
+  /** The page shown in the preview frame: the one the assistant named, the page being changed, or the home page. */
+  protected readonly frameRoute = computed(() => this.latestProposal()?.item.previewRoute || this.ws.editTarget()?.route || '/');
+  /** The running app's address. It is Launchpad's own preview server on this computer, so it is trusted for the frame. */
+  protected readonly frameUrl = computed(() => {
+    const url = this.preview.status().url;
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(previewAddress(url, this.frameRoute())) : null;
+  });
+
+  protected reloadFrame(): void {
+    this.frameKey.update((k) => k + 1);
+  }
 
   constructor() {
     effect(() => {
@@ -76,12 +138,12 @@ export class BuildStep {
     this.ws.initialPrompt.set(null);
     this.ws.initialLabel.set(null);
     if (this.ws.needsKey()) {
-      this.draft = waiting; // no key yet: leave it in the box, ready to send once a key is added
+      this.draft.set(waiting); // no key yet: leave it in the box, ready to send once a key is added
       return;
     }
     // The chat shows a short line. The assistant gets the full text.
     this.push({ kind: 'user', text: label ?? waiting });
-    void this.run({ text: waiting });
+    void this.run({ text: waiting, quick: !this.askFirst() });
   }
 
   /** The first task for a project that has a taught library installed but not set up in the app. */
@@ -104,7 +166,63 @@ export class BuildStep {
   protected readonly tokens = signal({ input: 0, output: 0 });
   /** Bumped when files are applied or undone, so the history panel reloads. */
   protected readonly historyVersion = signal(0);
-  protected draft = '';
+  protected readonly draft = signal('');
+  /** Off (the default): quick mode, no questions or spec. On: the assistant asks first. */
+  protected readonly askFirst = signal(false);
+
+  /** What the assistant has been doing for this request, with how long each step took. */
+  protected readonly progress = signal<{ label: string; secs: number; done: boolean }[]>([]);
+  private stepStarted = 0;
+
+  private addStep(label: string): void {
+    const now = Date.now();
+    this.progress.update((list) => {
+      const last = list.at(-1);
+      if (last && last.label === label) return list;
+      const closed = list.map((p, i) => (i === list.length - 1 ? { ...p, done: true, secs: Math.round((now - (this.stepStarted || now)) / 1000) } : p));
+      return [...closed, { label, secs: 0, done: false }];
+    });
+    this.stepStarted = now;
+  }
+  /** Prompts sent in this conversation, newest last, for the up arrow. */
+  private readonly sent: string[] = [];
+  private recall = -1;
+  /** The pages of the project, for the @ picker. */
+  protected readonly pageList = signal<PageInfo[]>([]);
+
+  /** What the box is offering: pages after an @, or ready-made changes after a /. Looks at the last word typed. */
+  protected readonly menu = computed<{ kind: 'page'; pages: PageInfo[] } | { kind: 'action'; actions: { label: string; text: string }[] } | null>(() => {
+    const m = /(^|\s)([@/])([^\s]*)$/.exec(this.draft());
+    if (!m) return null;
+    const q = m[3].toLowerCase();
+    if (m[2] === '@') {
+      const pages = this.pageList().filter((p) => !q || `${p.name} ${p.route ?? ''} ${p.className}`.toLowerCase().includes(q));
+      return { kind: 'page', pages: pages.slice(0, 8) };
+    }
+    return { kind: 'action', actions: this.editActions().filter((a) => !q || a.label.toLowerCase().includes(q)) };
+  });
+
+  /** Takes the @ or / word off the end of the box. */
+  private dropToken(): void {
+    this.draft.update((d) => d.replace(/(^|\s)[@/][^\s]*$/, '$1'));
+  }
+
+  protected pickPage(page: PageInfo): void {
+    this.dropToken();
+    this.ws.editTarget.set(page);
+  }
+
+  protected pickAction(action: { label: string; text: string }): void {
+    this.dropToken();
+    const t = this.ws.editTarget();
+    if (t) this.ws.editPage(t, action.text, `${t.name}: ${action.label}`);
+  }
+
+  /** The @ and / buttons under the box start the same pickers. */
+  protected insertToken(token: '@' | '/'): void {
+    this.draft.update((d) => (d && !/\s$/.test(d) ? `${d} ${token}` : `${d}${token}`));
+    document.getElementById('prompt')?.focus();
+  }
 
   private nextId = 1;
   private controller: AbortController | null = null;
@@ -137,9 +255,12 @@ export class BuildStep {
     const root = this.ws.project()?.root;
     if (!root) return;
     try {
-      this.pageCount.set((await this.api.request<{ pages: unknown[] }>('GET', `/api/projects/pages?path=${encodeURIComponent(root)}`)).pages.length);
+      const pages = (await this.api.request<{ pages: PageInfo[] }>('GET', `/api/projects/pages?path=${encodeURIComponent(root)}`)).pages;
+      this.pageCount.set(pages.length);
+      this.pageList.set(pages);
     } catch {
       this.pageCount.set(0);
+      this.pageList.set([]);
     }
   }
   protected readonly placeholder = computed(() =>
@@ -148,7 +269,7 @@ export class BuildStep {
       : this.waiting()
         ? 'Or describe a change in your own words'
         : this.empty()
-          ? 'Describe the page you want, in your own words'
+          ? 'Describe the page you want, or type @ to change a page you already have'
           : 'Ask for a change or another page',
   );
 
@@ -167,24 +288,55 @@ export class BuildStep {
   }
 
   protected useExample(text: string): void {
-    this.draft = text;
+    this.draft.set(text);
   }
 
   protected onKey(event: KeyboardEvent): void {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       void this.sendDraft();
+      return;
+    }
+    const menu = this.menu();
+    if (menu && event.key === 'Escape') {
+      event.preventDefault();
+      this.dropToken();
+      return;
+    }
+    if (menu && event.key === 'Tab') {
+      // Tab takes the first suggestion.
+      event.preventDefault();
+      if (menu.kind === 'page' && menu.pages[0]) this.pickPage(menu.pages[0]);
+      else if (menu.kind === 'action' && menu.actions[0] && this.ws.editTarget()) this.pickAction(menu.actions[0]);
+      return;
+    }
+    // Up arrow in an empty box brings back what was sent before; down goes forward again.
+    if (event.key === 'ArrowUp' && this.sent.length && (this.draft() === '' || this.recall >= 0)) {
+      event.preventDefault();
+      this.recall = this.recall < 0 ? this.sent.length - 1 : Math.max(0, this.recall - 1);
+      this.draft.set(this.sent[this.recall]);
+    } else if (event.key === 'ArrowDown' && this.recall >= 0) {
+      event.preventDefault();
+      this.recall += 1;
+      if (this.recall >= this.sent.length) {
+        this.recall = -1;
+        this.draft.set('');
+      } else {
+        this.draft.set(this.sent[this.recall]);
+      }
     }
   }
 
   protected async sendDraft(): Promise<void> {
-    const text = this.draft.trim();
+    const text = this.draft().trim();
     if (!text || this.busy()) return;
-    this.draft = '';
+    this.draft.set('');
+    this.sent.push(text);
+    this.recall = -1;
     const target = this.ws.editTarget();
     // When a page is being changed, the request is sent with its name and files, and the chat shows what was typed.
     this.push({ kind: 'user', text: target ? `${target.name}: ${text}` : text });
-    await this.run({ text: target ? editPrompt(target, text) : text });
+    await this.run({ text: target ? editPrompt(target, text) : text, quick: !this.askFirst() });
   }
 
   protected async answer(item: ChatItem, content: string, summary?: string): Promise<void> {
@@ -208,6 +360,11 @@ export class BuildStep {
     }
     this.patch(item.id, { outcome: next });
     this.historyVersion.update((v) => v + 1);
+    // A change was applied or undone: if the app is running, show it once the dev server has rebuilt.
+    if (this.preview.status().state === 'running') {
+      this.utab.set('preview');
+      setTimeout(() => this.reloadFrame(), 1500);
+    }
   }
 
   /** A change was undone or put back from the history list or the buttons below: update the card for it, and the plan. */
@@ -239,14 +396,14 @@ export class BuildStep {
 
   /** Undoes the latest change that is still in place. */
   protected async undoLatest(): Promise<void> {
-    await this.step('undo');
+    await this.historyStep('undo');
   }
 
   protected async redoLatest(): Promise<void> {
-    await this.step('redo');
+    await this.historyStep('redo');
   }
 
-  private async step(kind: 'undo' | 'redo'): Promise<void> {
+  private async historyStep(kind: 'undo' | 'redo'): Promise<void> {
     const root = this.ws.project()?.root;
     if (!root || this.changing()) return;
     this.changing.set(true);
@@ -280,12 +437,14 @@ export class BuildStep {
     }
   }
 
-  private async run(body: { text?: string; answer?: { toolUseId: string; content: string } }): Promise<void> {
+  private async run(body: { text?: string; answer?: { toolUseId: string; content: string }; quick?: boolean }): Promise<void> {
     const sessionId = this.ws.sessionId();
     if (!sessionId) return;
     this.busy.set(true);
     this.waiting.set(false);
     this.status.set('Thinking');
+    this.progress.set([{ label: 'Thinking', secs: 0, done: false }]);
+    this.stepStarted = Date.now();
     this.elapsed.set(0);
     const startedAt = Date.now();
     this.elapsedTimer = setInterval(() => this.elapsed.set((Date.now() - startedAt) / 1000), 1000);
@@ -299,6 +458,7 @@ export class BuildStep {
       this.elapsedTimer = null;
       this.busy.set(false);
       this.status.set('');
+      this.progress.update((list) => list.map((p) => ({ ...p, done: true })));
       this.controller = null;
     }
   }
@@ -307,6 +467,7 @@ export class BuildStep {
     switch (e.type) {
       case 'status':
         this.status.set(e.message);
+        this.addStep(e.message);
         break;
       case 'text': {
         const last = this.items().at(-1);
@@ -321,6 +482,7 @@ export class BuildStep {
         this.push({ kind: 'spec', toolUseId: e.toolUseId, title: e.title, markdown: e.markdown });
         break;
       case 'proposal':
+        this.utab.set('changes');
         this.push({
           kind: 'proposal',
           toolUseId: e.toolUseId,

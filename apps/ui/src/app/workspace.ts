@@ -9,7 +9,7 @@ export type View = 'home' | 'new' | 'build' | 'project' | 'api' | 'skills' | 'le
 export type ColourMode = 'auto' | 'light' | 'dark';
 
 /** The server API this page was written for. Keep in step with API_LEVEL in apps/server/src/config.ts. */
-export const EXPECTED_API_LEVEL = 8;
+export const EXPECTED_API_LEVEL = 9;
 
 /** True when the running server is older than this page (for example, the UI was rebuilt but Launchpad was not restarted). */
 export function needsRestart(health: { apiLevel?: number }): boolean {

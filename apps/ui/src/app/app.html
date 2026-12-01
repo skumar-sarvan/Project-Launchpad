@@ -1,103 +1,87 @@
 <a class="lp-skip" href="#main" (click)="$event.preventDefault(); skipToMain()">Skip to the main content</a>
 <div class="lp-shell">
-  <nav class="lp-side" aria-label="Launchpad">
-    <div class="lp-brand">
+  <header class="lp-top">
+    <button type="button" class="lp-top__brand" title="Home" (click)="ws.go('home')">
       <span class="lp-brand__mark" aria-hidden="true">L</span>
-      <div>
-        <div class="lp-brand__name">Launchpad</div>
-        <div class="lp-brand__sub">by Designpluz</div>
-      </div>
-    </div>
+      <span class="lp-brand__name">Launchpad</span>
+    </button>
 
     @if (ws.project(); as p) {
-      <!-- The open project: what it is, and how to see it running -->
-      <section class="lp-project" aria-label="Open project">
-        <div class="d-flex align-items-start justify-content-between gap-2">
-          <div class="min-w-0">
-            <div class="lp-project__label">Open project</div>
-            <div class="lp-project__name" [title]="p.root">{{ p.name }}</div>
-          </div>
-          <button type="button" class="btn btn-sm btn-link p-0 text-nowrap" title="Close this project and go back to Home" (click)="ws.closeProject()">Close</button>
-        </div>
-        <div class="lp-project__libs" [title]="libraryNames()">{{ libraryNames() }}</div>
-
-        <div class="lp-preview" [class.is-running]="preview.status().state === 'running'">
-          <div class="lp-preview__row">
-            <span class="lp-dot" [class]="'lp-dot ' + previewDot()" aria-hidden="true"></span>
-            <span class="lp-preview__title">Preview</span>
-            <span class="lp-preview__state">{{ previewText() }}</span>
-          </div>
-          @switch (preview.status().state) {
-            @case ('running') {
-              <div class="d-flex gap-1 mt-2">
-                <button type="button" class="btn btn-sm btn-success flex-grow-1" (click)="preview.open('/')">Open app ↗</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="preview.busy()" (click)="preview.stop()">Stop</button>
-              </div>
-            }
-            @case ('starting') {
-              <div class="small text-secondary mt-1">Compiling your project. About half a minute.</div>
-              <button type="button" class="btn btn-sm btn-outline-secondary mt-2 w-100" [disabled]="preview.busy()" (click)="preview.stop()">Cancel</button>
-            }
-            @default {
-              <button type="button" class="btn btn-sm btn-primary mt-2 w-100" title="Runs this project's own dev server and opens it in a new tab" (click)="preview.open('/')">▶ Start preview</button>
-              @if (preview.status().state === 'failed') {
-                <div class="small text-danger mt-1">It did not start. <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="ws.go('project')">See why</button></div>
-              }
-            }
+      <details class="lp-menu" #switcher>
+        <summary class="lp-pill" [title]="p.root">
+          <strong>{{ p.name }}</strong>
+          <small>{{ libraryNames() }}</small>
+          <span aria-hidden="true">▾</span>
+        </summary>
+        <div class="lp-menu__list" (click)="switcher.open = false">
+          <div class="lp-menu__label">Recent projects</div>
+          @for (r of recentProjects(); track r.path) {
+            <button type="button" class="lp-menu__item" [title]="r.path" (click)="openRecent(r.path)">{{ r.name }}</button>
           }
-          @if (preview.error(); as err) {
-            <div class="small text-danger mt-1" role="alert">{{ err }} <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="ws.go('project')">Details</button></div>
-          }
+          <hr />
+          <button type="button" class="lp-menu__item" (click)="ws.go('home')">Open another project…</button>
+          <button type="button" class="lp-menu__item" (click)="ws.go('new')">Start a new project</button>
+          <button type="button" class="lp-menu__item" (click)="ws.closeProject()">Close this project</button>
         </div>
-      </section>
-
-      <div class="lp-group">This project</div>
-      <ul class="lp-nav list-unstyled">
-        @for (item of projectNav; track item.view) {
-          <li>
-            <button type="button" class="lp-nav__item" [class.is-active]="active() === item.view" [attr.aria-current]="active() === item.view ? 'page' : null" (click)="ws.go(item.view)">
-              <span aria-hidden="true">{{ item.icon }}</span>
-              <span>{{ item.label }}</span>
-            </button>
-          </li>
-        }
-      </ul>
+      </details>
     }
 
-    <div class="lp-group">{{ ws.project() ? 'Launchpad' : 'Menu' }}</div>
-    <ul class="lp-nav list-unstyled">
-      @for (item of appNav; track item.view) {
-        <li>
-          <button type="button" class="lp-nav__item" [class.is-active]="active() === item.view" [attr.aria-current]="active() === item.view ? 'page' : null" (click)="ws.go(item.view)">
-            <span aria-hidden="true">{{ item.icon }}</span>
-            <span>{{ item.label }}</span>
-            @if (item.soon) {
-              <span class="badge text-bg-info ms-auto">Soon</span>
-            }
-          </button>
-        </li>
-      }
-    </ul>
+    <span class="lp-top__spacer"></span>
 
-    <div class="lp-side__foot">
-      <button type="button" class="lp-nav__item" (click)="ws.settingsOpen.set(true)">
-        <span aria-hidden="true">⚙️</span>
-        <span>Settings</span>
-        @if (ws.needsKey()) {
-          <span class="badge text-bg-warning ms-auto">Set up</span>
-        }
-      </button>
-      <div class="d-flex gap-1">
-        <button type="button" class="lp-nav__item lp-nav__item--small flex-grow-1" title="Quick find (Ctrl K)" (click)="ws.paletteOpen.set(true)">
-          <span aria-hidden="true">🔎</span><span>Find</span><kbd class="ms-auto">Ctrl K</kbd>
-        </button>
-        <button type="button" class="lp-nav__item lp-nav__item--small" [title]="colourLabel()" [attr.aria-label]="colourLabel()" (click)="cycleColour()">
-          <span aria-hidden="true">🌓</span>
-        </button>
+    @if (ws.project()) {
+      <details class="lp-menu lp-menu--end" #projectMenu>
+        <summary class="lp-btn lp-btn--ghost" title="Project settings, VS Code and preview">Project <span aria-hidden="true">▾</span></summary>
+        <div class="lp-menu__list" (click)="projectMenu.open = false">
+          <button type="button" class="lp-menu__item" [class.is-active]="active() === 'project'" (click)="ws.go('project')">Overview and health</button>
+          <button type="button" class="lp-menu__item" [class.is-active]="active() === 'api'" (click)="ws.go('api')">API and sign-in</button>
+          <button type="button" class="lp-menu__item" [class.is-active]="active() === 'theme'" (click)="ws.go('theme')">Theme <small class="text-secondary">coming soon</small></button>
+          <hr />
+          <button type="button" class="lp-menu__item" (click)="openInVsCode()">Open in VS Code</button>
+          @switch (preview.status().state) {
+            @case ('running') {
+              <button type="button" class="lp-menu__item" (click)="preview.open('/')">Open the preview ↗</button>
+              <button type="button" class="lp-menu__item" [disabled]="preview.busy()" (click)="preview.stop()">Stop the preview</button>
+            }
+            @case ('starting') {
+              <button type="button" class="lp-menu__item" disabled>Starting the preview…</button>
+            }
+            @default {
+              <button type="button" class="lp-menu__item" (click)="preview.open('/')">Start the preview</button>
+            }
+          }
+        </div>
+      </details>
+    }
+
+    <button type="button" class="lp-btn lp-btn--ghost" title="Quick find (Ctrl K)" aria-label="Quick find" (click)="ws.paletteOpen.set(true)">Search <kbd class="ms-1">Ctrl K</kbd></button>
+
+    <details class="lp-menu lp-menu--end" #settingsMenu>
+      <summary class="lp-btn lp-btn--ghost" aria-label="Settings" title="Settings, skills and colours">
+        Settings @if (ws.needsKey()) { <span class="badge text-bg-warning">Set up</span> }
+      </summary>
+      <div class="lp-menu__list" (click)="settingsMenu.open = false">
+        <button type="button" class="lp-menu__item" (click)="ws.settingsOpen.set(true)">Claude Code and model</button>
+        <button type="button" class="lp-menu__item" (click)="ws.go('skills')">Skills</button>
+        <button type="button" class="lp-menu__item" (click)="cycleColour()">{{ colourLabel() }}</button>
       </div>
-      <div class="lp-version">Launchpad {{ ws.version() }} · runs on this computer only</div>
-    </div>
-  </nav>
+    </details>
+  </header>
+
+  @if (skillsOpen()) {
+    <nav class="lp-tabs" aria-label="Skills">
+      <button type="button" class="lp-tabs__back" (click)="ws.go(ws.project() ? 'build' : 'home')">← Back</button>
+      <span class="lp-tabs__tab is-active" aria-current="page">Skills</span>
+    </nav>
+  }
+
+  @if (hubOpen() && ws.project()) {
+    <nav class="lp-tabs" aria-label="Project settings">
+      <button type="button" class="lp-tabs__back" (click)="ws.go('build')">← Back to the workspace</button>
+      @for (t of hubTabs; track t.view) {
+        <button type="button" class="lp-tabs__tab" [class.is-active]="active() === t.view" [attr.aria-current]="active() === t.view ? 'page' : null" (click)="ws.go(t.view)">{{ t.label }}</button>
+      }
+    </nav>
+  }
 
   <main id="main" class="lp-main" tabindex="-1">
     @if (ws.startupError()) {

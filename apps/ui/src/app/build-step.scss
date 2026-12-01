@@ -2,12 +2,133 @@
   display: block;
 }
 
-.lp-timeline {
-  margin-bottom: 1rem;
+.lp-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.lp-title--sm {
+  font-size: 1.25rem;
+}
+
+.lp-lead {
+  margin: 0 0 1rem;
+  color: var(--bs-secondary-color);
+}
+
+// ---- Pages ----
+.lp-pages {
+  max-inline-size: 56rem;
+  margin-inline: auto;
+}
+
+.lp-pages__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 0.5rem;
+}
+
+.lp-newpage {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.45rem;
+  margin-block-end: 0.75rem;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: var(--bs-box-shadow-sm);
+
+  &:focus-within {
+    border-color: var(--bs-primary);
+  }
+}
+
+.lp-newpage__input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0.45rem 0.65rem;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+}
+
+.lp-todo {
+  margin-block-end: 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  padding: 0.75rem 1rem;
+}
+
+.lp-todo__head {
+  font-weight: 600;
+  margin-block-end: 0.5rem;
+}
+
+.lp-todo__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block: 0.4rem;
+  border-block-start: 1px solid var(--bs-border-color-translucent);
+}
+
+// ---- Assistant: chat left, updates right ----
+.lp-assist__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.75rem;
+}
+
+.lp-assist__title {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lp-assist__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 992px) {
+  .lp-assist__cols {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    block-size: calc(100vh - 9.5rem);
+  }
+}
+
+.lp-chat,
+.lp-upd {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.lp-chat__scroll {
+  flex: 1;
+  min-block-size: 12rem;
+  overflow-y: auto;
+  padding-inline-end: 0.25rem;
+  padding-block-end: 0.75rem;
+}
+
+.lp-chat__hello {
+  padding-block: 1.5rem;
 }
 
 .lp-bubble {
-  max-inline-size: 85%;
+  max-inline-size: 90%;
   padding: 0.6rem 0.9rem;
   border-radius: var(--bs-border-radius-lg);
 }
@@ -24,11 +145,167 @@
   background: var(--bs-secondary-bg);
 }
 
-// Stays in view while the timeline grows, so the request box is always in reach
+.lp-note {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  inline-size: 100%;
+  padding: 0.55rem 0.8rem;
+  text-align: start;
+  font-size: 0.9rem;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+
+  &:hover {
+    border-color: var(--bs-primary);
+  }
+}
+
+.lp-steps {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--bs-body-bg);
+}
+
+.lp-stepline {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-block: 0.15rem;
+  color: var(--bs-secondary-color);
+
+  &.is-done {
+    color: var(--bs-body-color);
+  }
+}
+
+.lp-stepline__dot {
+  inline-size: 1rem;
+  text-align: center;
+}
+
+.lp-working {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--bs-secondary-color);
+}
+
+// ---- The request box ----
 .lp-composer {
-  position: sticky;
-  bottom: 0.75rem;
+  position: relative;
+  padding: 0.7rem 0.9rem;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: var(--bs-box-shadow-sm);
+
+  &:focus-within {
+    border-color: var(--bs-primary);
+  }
+}
+
+// The @ and / pickers open just above the box
+.lp-menu-pop {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  z-index: 5;
+  max-block-size: 16rem;
+  overflow: auto;
+  margin-block-end: 0.35rem;
   box-shadow: var(--bs-box-shadow);
+}
+
+// ---- Updates ----
+.lp-upd {
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--bs-body-bg);
+  overflow: hidden;
+  min-block-size: 20rem;
+}
+
+.lp-upd__tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.4rem 0.5rem 0;
+  background: var(--bs-tertiary-bg);
+  border-block-end: 1px solid var(--bs-border-color);
+}
+
+.lp-upd__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-radius: var(--bs-border-radius) var(--bs-border-radius) 0 0;
+  background: none;
+  color: var(--bs-secondary-color);
+  font-weight: 500;
+
+  &:hover {
+    color: var(--bs-body-color);
+  }
+
+  &.is-active {
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    box-shadow: inset 0 2px 0 var(--bs-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: -2px;
+  }
+}
+
+.lp-upd__dot {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--bs-warning);
+}
+
+.lp-upd__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 0.75rem;
+}
+
+.lp-upd__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block-end: 0.5rem;
+  min-inline-size: 0;
+}
+
+.lp-upd__frame {
+  flex: 1;
+  inline-size: 100%;
+  min-block-size: 22rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  background: #fff;
+}
+
+.lp-upd__empty {
+  margin: auto;
+  max-inline-size: 24rem;
+  text-align: center;
+  color: var(--bs-secondary-color);
+}
+
+.lp-upd__icon {
+  font-size: 1.75rem;
+  margin-block-end: 0.5rem;
 }
 
 .lp-sr-only {
@@ -40,7 +317,31 @@
   white-space: nowrap;
 }
 
-// How-it-works list at the top of the screen
-.lp-how {
-  max-inline-size: 38rem;
+.lp-chip {
+  padding: 0.2rem 0.8rem;
+  font-size: 0.85rem;
+  color: var(--bs-body-color);
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 999px;
+
+  &:hover:not(:disabled) {
+    border-color: var(--bs-primary);
+    color: var(--bs-primary);
+  }
+}
+
+.lp-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-end: 1rem;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.9rem;
+  color: var(--bs-secondary-color);
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
 }

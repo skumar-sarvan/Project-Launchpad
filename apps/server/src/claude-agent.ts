@@ -22,6 +22,17 @@ export interface ClaudeDeps {
   model: () => string;
 }
 
+/**
+ * Added to a request in quick mode. Questions and the spec are two more Claude Code runs, each of which reloads the
+ * instructions, so skipping them is the biggest saving for a simple page. The developer still approves the files.
+ */
+export const QUICK_NOTE = [
+  '# Quick mode',
+  'The developer wants this done fast. Do not call ask_questions and do not call propose_spec.',
+  "Use sensible defaults that follow the project's own style and the skill. Read only the files you need.",
+  'Record each guess in the assumptions of propose_files, so the developer can see and change it, then call propose_files.',
+].join('\n');
+
 let counter = 0;
 const fakeToolUse = (name: string, input: unknown) => ({ type: 'tool_use', id: `cc_${Date.now().toString(36)}_${++counter}`, name, input }) as Anthropic.Beta.BetaToolUseBlock;
 
@@ -76,6 +87,7 @@ export class ClaudeCodeAgent {
         return;
       }
       prompt = !session.claudeSessionId && session.brief ? `# The developer's project\n${session.brief}\n\n# The developer's request\n${text}` : text;
+      if (input.quick) prompt = `${prompt}\n\n${QUICK_NOTE}`;
     }
 
     emit({ type: 'status', message: 'Thinking' });

@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Launchpad v2 mockup</title>
+<style>
+  :root {
+    --bg: #fafafa; --panel: #fff; --ink: #111827; --muted: #6b7280; --line: #e5e7eb; --soft: #f3f4f6;
+    --accent: #4f46e5; --accent-soft: #eef2ff; --ok: #16a34a; --ok-soft: #f0fdf4; --warn: #d97706; --bad: #dc2626;
+    --add: #ecfdf5; --del: #fef2f2; --radius: 12px;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b0d12; --panel: #12151c; --ink: #e5e7eb; --muted: #9ca3af; --line: #232833; --soft: #181c25;
+      --accent: #818cf8; --accent-soft: #1e2145; --ok: #4ade80; --ok-soft: #10261a; --add: #0f2a1d; --del: #321417; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; border: 0; background: none; padding: 0; }
+  .mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--accent); color: #fff; font-size: 13px; }
+  .crumb { color: var(--muted); }
+  .crumb b { color: var(--ink); font-weight: 600; }
+  .sp { flex: 1; }
+  .btn { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .btn:hover { border-color: var(--accent); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.ghost { border-color: transparent; background: none; color: var(--muted); }
+  .btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .screen { display: none; }
+  .screen.on { display: block; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 26px; letter-spacing: -.02em; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .big { padding: 22px; text-align: left; transition: .12s; }
+  .big:hover { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .big .ic { font-size: 22px; }
+  .big h3 { margin: 8px 0 2px; font-size: 16px; }
+  .big p { margin: 0; color: var(--muted); }
+  .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 28px 0 8px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row:hover { background: var(--soft); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 12px; }
+  .tag.a { background: var(--accent-soft); color: var(--accent); }
+  .tag.g { background: var(--ok-soft); color: var(--ok); }
+  code { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); }
+  .ask { display: flex; gap: 8px; padding: 8px; }
+  .ask input { flex: 1; border: 0; outline: 0; background: none; font: inherit; color: inherit; padding: 8px 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 13px; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .sub { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  /* assistant */
+  .work { display: grid; grid-template-columns: minmax(340px, 5fr) minmax(0, 7fr); height: calc(100vh - 52px - 48px); }
+  .chat { display: flex; flex-direction: column; border-right: 1px solid var(--line); min-width: 0; }
+  .scroll { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .msg-u { align-self: flex-end; max-width: 88%; background: var(--accent); color: #fff; padding: 9px 13px; border-radius: 14px 14px 4px 14px; }
+  .msg-a { align-self: flex-start; max-width: 92%; }
+  .steps { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); padding: 10px 14px; }
+  .step { display: flex; gap: 10px; align-items: center; padding: 3px 0; color: var(--muted); }
+  .step.done { color: var(--ink); }
+  .step .dot { width: 16px; text-align: center; }
+  .step .t { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: s 0.8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .composer { margin: 0 16px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); padding: 8px 10px; }
+  .composer:focus-within { border-color: var(--accent); }
+  .composer textarea { width: 100%; border: 0; outline: 0; resize: none; background: none; font: inherit; color: inherit; height: 44px; }
+  .cbar { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+  .switch { display: inline-flex; align-items: center; gap: 6px; }
+  .upd { display: flex; flex-direction: column; min-width: 0; background: var(--panel); }
+  .tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+  .tab { padding: 12px 12px; border: 0; background: none; color: var(--muted); border-bottom: 2px solid transparent; }
+  .tab.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  .pane { display: none; flex: 1; overflow: auto; padding: 16px 20px; }
+  .pane.on { display: block; }
+  .file { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+  .fh { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--soft); border-bottom: 1px solid var(--line); }
+  .diff { font: 12px/1.6 ui-monospace, Consolas, monospace; }
+  .diff div { padding: 0 12px; white-space: pre; }
+  .diff .a { background: var(--add); } .diff .d { background: var(--del); }
+  .bar { display: flex; gap: 8px; align-items: center; padding: 12px 20px; border-top: 1px solid var(--line); }
+  .frame { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; height: 100%; min-height: 380px; background: #fff; color: #111; }
+  .frame .u { padding: 8px 12px; background: var(--soft); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .frame .pg { padding: 28px; }
+  .frame input { display: block; width: 100%; padding: 8px; margin: 4px 0 12px; border: 1px solid #d1d5db; border-radius: 6px; }
+  .empty { margin: 60px auto; max-width: 340px; text-align: center; color: var(--muted); }
+  .note { text-align: center; color: var(--muted); font-size: 12px; margin-top: 28px; }
+  .pill { display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--muted); }
+  @media (max-width: 860px) { .work { grid-template-columns: 1fr; height: auto; } .chat { border-right: 0; } .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <button class="brand" onclick="go('projects')"><span class="mark">L</span> Launchpad</button>
+  <span class="crumb" id="crumb"></span>
+  <span class="sp"></span>
+  <button class="btn ghost" title="Quick find">⌘K</button>
+  <button class="btn ghost" onclick="go('skills')" title="Settings and skills">⚙ Settings</button>
+</header>
+
+<!-- ============ 1. PROJECTS ============ -->
+<main class="screen on" id="projects">
+  <div class="wrap">
+    <h1>Projects</h1>
+    <p class="lead">Open an Angular project, or start a new one.</p>
+    <div class="grid2">
+      <button class="card big" onclick="go('pages')"><div class="ic">📂</div><h3>Open a project</h3><p>Choose a folder. Launchpad reads how it is written, so the AI follows its style.</p></button>
+      <button class="card big" onclick="go('pages')"><div class="ic">✨</div><h3>Start a new project</h3><p>Describe it, answer a few questions, and Launchpad plans the pages and creates it.</p></button>
+    </div>
+    <div class="label">Recent</div>
+    <div class="card">
+      <div class="row" style="cursor:pointer" onclick="go('pages')"><div><b>acme-portal</b><br /><code>D:\Projects\acme-portal</code></div><span class="sp"></span><span class="tag">Angular 22</span><span class="tag a">CoreKit</span><span class="crumb">2 hours ago</span></div>
+      <div class="row" style="cursor:pointer" onclick="go('pages')"><div><b>acme-admin</b><br /><code>D:\Projects\acme-admin</code></div><span class="sp"></span><span class="tag">Angular 21</span><span class="tag">Plain Angular</span><span class="crumb">Yesterday</span></div>
+    </div>
+    <p class="note">Is the assistant ready? <span class="pill"><span style="color:var(--ok)">●</span> Claude Code signed in</span></p>
+  </div>
+</main>
+
+<!-- ============ 2. PAGES ============ -->
+<main class="screen" id="pages">
+  <div class="wrap">
+    <h1>Pages</h1>
+    <p class="lead">Everything in acme-portal you can change with AI. Or describe a new page.</p>
+
+    <div class="card">
+      <form class="ask" onsubmit="startNew(event)">
+        <input id="newprompt" placeholder="Describe a new page, e.g. a contact form with name, email and message…" />
+        <button class="btn pri" type="submit">Create</button>
+      </form>
+    </div>
+    <div class="chips">
+      <button class="chip" onclick="fill('A contact form with name, email, topic and message')">Contact form</button>
+      <button class="chip" onclick="fill('A customers list with search, filters and paging')">List with search</button>
+      <button class="chip" onclick="fill('An edit page for a customer with validation')">Edit page</button>
+    </div>
+
+    <div class="label">Your pages · 6</div>
+    <div class="card">
+      <div class="row"><div><b>Customers</b> <code>/customers</code></div><span class="sp"></span><span class="tag">list</span><span class="tag">table</span><button class="btn" onclick="startEdit('Customers')">Edit with AI</button></div>
+      <div class="row"><div><b>Customer edit</b> <code>/customers/:id</code></div><span class="sp"></span><span class="tag">form</span><button class="btn" onclick="startEdit('Customer edit')">Edit with AI</button></div>
+      <div class="row"><div><b>Dashboard</b> <code>/</code></div><span class="sp"></span><span class="tag g">has preview</span><button class="btn" onclick="startEdit('Dashboard')">Edit with AI</button></div>
+      <div class="row"><div><b>Orders</b> <code>/orders</code></div><span class="sp"></span><span class="tag">list</span><button class="btn" onclick="startEdit('Orders')">Edit with AI</button></div>
+    </div>
+    <div class="label">Still to build from your plan · 2</div>
+    <div class="card">
+      <div class="row"><div><b>Invoices</b><br /><span class="crumb">List of invoices with status and download</span></div><span class="sp"></span><button class="btn" onclick="fill('Invoices: list of invoices with status and download')">Build with AI</button></div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ 3. ASSISTANT ============ -->
+<main class="screen" id="assist">
+  <div class="sub">
+    <button class="btn" onclick="go('pages')">← Pages</button>
+    <b id="atitle">New page</b><span class="tag" id="amode">New</span>
+    <span class="sp"></span>
+    <span class="pill" title="Model used for this page">Model: <b>Sonnet</b> · fast</span>
+  </div>
+  <div class="work">
+    <section class="chat">
+      <div class="scroll" id="chat"></div>
+      <form class="composer" onsubmit="send(event)">
+        <textarea id="prompt" placeholder="Ask for a change…   @ page   / action"></textarea>
+        <div class="cbar">
+          <button type="button" class="btn ghost" onclick="ins('@')">@ Page</button>
+          <button type="button" class="btn ghost" onclick="ins('/')">/ Action</button>
+          <label class="switch" title="Off: the assistant starts straight away using sensible defaults. On: it asks you questions first."><input type="checkbox" id="askfirst" /> Ask me questions first</label>
+          <span class="sp"></span>
+          <button class="btn pri" type="submit">Send</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="upd">
+      <div class="tabs">
+        <button class="tab on" data-t="changes">Changes <span id="dot" style="color:var(--warn);display:none">●</span></button>
+        <button class="tab" data-t="preview">Preview</button>
+        <button class="tab" data-t="history">History</button>
+      </div>
+      <div class="pane on" id="t-changes">
+        <div class="empty" id="chgempty"><div style="font-size:28px">📄</div><p><b>Changes appear here</b></p><p>You see each file as a diff and decide whether to apply it. Nothing is written until you do.</p></div>
+        <div id="chgbody" style="display:none">
+          <p style="margin-top:0"><b>Contact form</b> · 4 files · passes the accessibility and library checks</p>
+          <div class="file"><div class="fh"><span class="tag g">new</span><b>contact.ts</b><code>src/app/contact/</code></div>
+            <div class="diff"><div class="a">+ @Component({ selector: 'app-contact', imports: [CkForm, CkInput, CkButton] …</div><div class="a">+   protected readonly form = new FormGroup({ name: …, email: …, message: … });</div><div class="a">+   submit() { if (this.form.invalid) return; … }</div></div></div>
+          <div class="file"><div class="fh"><span class="tag g">new</span><b>contact.html</b></div>
+            <div class="diff"><div class="a">+ &lt;ck-input label="Name" formControlName="name" /&gt;</div><div class="a">+ &lt;ck-input label="Email" formControlName="email" /&gt;</div></div></div>
+          <div class="file"><div class="fh"><span class="tag a">changed</span><b>app.routes.ts</b></div>
+            <div class="diff"><div class="d">- ];</div><div class="a">+   { path: 'contact', loadComponent: () =&gt; import('./contact/contact').then(m =&gt; m.Contact) },</div><div class="a">+ ];</div></div></div>
+          <p class="crumb">Backed up to <code>.launchpad/backups</code> before writing. You can undo.</p>
+        </div>
+      </div>
+      <div class="pane" id="t-preview"><div class="frame"><div class="u">http://localhost:4300/contact</div><div class="pg"><h2 style="margin-top:0">Contact us</h2><label>Name<input /></label><label>Email<input /></label><label>Message<input /></label><button class="btn pri">Send</button></div></div></div>
+      <div class="pane" id="t-history"><div class="row"><div><b>Contact form</b><br /><span class="crumb">4 files · just now</span></div><span class="sp"></span><button class="btn">Undo</button></div><div class="row"><div><b>Customers: add search</b><br /><span class="crumb">3 files · yesterday</span></div><span class="sp"></span><button class="btn">Undo</button></div></div>
+      <div class="bar" id="applybar" style="display:none"><button class="btn ok" onclick="applyIt()">Apply 4 files</button><button class="btn" onclick="discard()">Discard</button><span class="sp"></span><span class="crumb">Ask for a tweak in the chat to revise it</span></div>
+    </section>
+  </div>
+</main>
+
+<!-- ============ SKILLS ============ -->
+<main class="screen" id="skills">
+  <div class="wrap">
+    <h1>Skills</h1>
+    <p class="lead">What Launchpad knows. The AI builds pages using these. Add one by pointing the AI at a package or docs.</p>
+    <div class="card">
+      <div class="row"><div><b>CoreKit controls</b><br /><span class="crumb">@ck-core/ck-controls · 212 controls</span></div><span class="sp"></span><span class="tag g">Built in</span></div>
+      <div class="row"><div><b>CoreKit auth</b><br /><span class="crumb">@ck-core/ck-auth · login, guards</span></div><span class="sp"></span><span class="tag g">Built in</span><span class="tag">Update available</span></div>
+      <div class="row"><div><b>Visual Composer</b><br /><span class="crumb">Page builder blocks and storefront rules</span></div><span class="sp"></span><span class="tag a">Taught</span></div>
+    </div>
+    <div class="label">Teach a new skill</div>
+    <div class="card"><form class="ask" onsubmit="event.preventDefault(); alert('Mockup: the AI would read the package or docs and write a skill guide for you to approve.')">
+      <input placeholder="Point to a package name, a docs link or a folder…" /><button class="btn pri">Learn it</button></form></div>
+    <p class="note"><button class="btn" onclick="go('pages')">← Back</button></p>
+  </div>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const crumbs = { projects: '', pages: '/ <b>acme-portal</b>', assist: '/ <b>acme-portal</b> / Assistant', skills: '/ Skills' };
+  function go(s) {
+    document.querySelectorAll('.screen').forEach((e) => e.classList.toggle('on', e.id === s));
+    $('crumb').innerHTML = crumbs[s] || '';
+    window.scrollTo(0, 0);
+  }
+  function fill(t) { $('newprompt').value = t; $('newprompt').focus(); }
+  function startNew(e) { e.preventDefault(); const t = $('newprompt').value.trim() || 'A contact form with name, email and message'; open('New page', 'New', t); }
+  function startEdit(n) { open(n, 'Editing', null); }
+  function ins(c) { $('prompt').value += c; $('prompt').focus(); }
+  function tab(n) { document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.t === n)); document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === 't-' + n)); }
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => tab(t.dataset.t)));
+  let timers = [];
+  function say(cls, html) { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; $('chat').appendChild(d); $('chat').scrollTop = 1e6; return d; }
+  function open(title, mode, prompt) {
+    timers.forEach(clearTimeout); timers = [];
+    $('chat').innerHTML = ''; $('atitle').textContent = title; $('amode').textContent = mode;
+    $('chgempty').style.display = ''; $('chgbody').style.display = 'none'; $('applybar').style.display = 'none'; $('dot').style.display = 'none'; tab('changes');
+    go('assist');
+    if (prompt) run(prompt);
+    else say('msg-a', '<b>What should change on ' + title + '?</b><div class="chips"><button class="chip" onclick="run(this.textContent)">Make it accessible</button><button class="chip" onclick="run(this.textContent)">Add validation</button><button class="chip" onclick="run(this.textContent)">Add search and filters</button><button class="chip" onclick="run(this.textContent)">Use the library controls</button></div>');
+  }
+  function send(e) { e.preventDefault(); const t = $('prompt').value.trim(); if (!t) return; $('prompt').value = ''; run(t); }
+  function run(prompt) {
+    say('msg-u', prompt.replace(/</g, '&lt;'));
+    const box = say('steps', '');
+    const names = ['Reading how this project is written', 'Planning the files', 'Writing the page', 'Checking against the library rules'];
+    const quick = !$('askfirst').checked;
+    const render = (n, secs) => { box.innerHTML = names.map((x, i) => '<div class="step ' + (i < n ? 'done' : '') + '"><span class="dot">' + (i < n ? '✓' : i === n ? '<span class="spin"></span>' : '·') + '</span>' + x + '<span class="t">' + (i < n ? [2, 3, 9, 3][i] + ' s' : i === n ? secs + ' s' : '') + '</span></div>').join('') + '<div class="crumb" style="margin-top:6px">' + (quick ? 'Quick mode: starting straight away with sensible defaults.' : 'Questions first, so it takes a little longer.') + '</div>'; };
+    let n = 0, s = 0; render(0, 0);
+    const tick = setInterval(() => { s++; render(n, s); }, 500);
+    [1500, 3000, 4800, 6200].forEach((ms, i) => timers.push(setTimeout(() => { n = i + 1; s = 0; render(n, s); if (n === 4) { clearInterval(tick); done(); } }, ms)));
+    timers.push(tick);
+  }
+  function done() {
+    say('msg-a', 'I made a contact page with four fields, validation and an accessible error summary, using the library controls. It took <b>17 s</b>. Review the files on the right, then apply.');
+    $('chgempty').style.display = 'none'; $('chgbody').style.display = ''; $('applybar').style.display = ''; $('dot').style.display = ''; tab('changes');
+  }
+  function applyIt() { $('applybar').style.display = 'none'; $('dot').style.display = 'none'; say('msg-a', '✓ <b>Applied.</b> 4 files written and backed up. The preview has reloaded. <div class="chips"><button class="chip" onclick="tab(\'preview\')">See the preview</button><button class="chip">Undo</button></div>'); tab('preview'); }
+  function discard() { $('applybar').style.display = 'none'; $('chgbody').style.display = 'none'; $('chgempty').style.display = ''; say('msg-a', 'Discarded. Nothing was written.'); }
+  go('projects');
+</script>
+</body>
+</html>

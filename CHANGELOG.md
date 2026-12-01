@@ -8,6 +8,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 No version of Launchpad has been released. While Launchpad is in planning, this section records plan versions (`docs/LAUNCHPAD-PLAN.md`). The first software release will be the first numbered entry.
 
+### New interface, built from scratch (not released) - 2026-12-01
+
+Requested by the owner after the changes to the old screens still looked different from the approved mockup. **API level 9** (restart Launchpad).
+
+- **A new Angular app, `apps/ui/projects/web`**, with its own design system (`styles.css`, taken from `docs/mockups/launchpad-v2.html`) and no Bootstrap. The old app (`apps/ui/src`) is untouched. Only the plumbing was copied across (API client, types, diff, markdown); every screen is new.
+- **Screens:** Projects (choose a folder, paste a path, recent projects), Pages (describe a new page, plan pages still to build, every page with **Edit with AI**), Assistant (chat on the left; **Changes**, **Preview** and **History** on the right), Skills (list, turn on or off for the project, and teach a new one by pointing at a package, a docs folder or the project: scan, write the guide with AI, review, save), and a small Settings dialog (Claude Code status, model, learn-on-open).
+- **Questions** show one at a time, the plan is collapsible, progress shows named steps with seconds, and quick mode is on by default (a switch turns questions back on).
+- **A failed preview now shows the dev server's own log** in the Preview tab, so you see why it did not start.
+- **Served by default.** `UI_DIST` picks `apps/ui/dist/web/browser` when it exists. Set `LAUNCHPAD_UI=classic` to get the old screens. `npm run build` builds both.
+- **Start a new project** (added the same day): describe it, choose the library and folder, answer the planner's questions, edit the plan (name, version, pages), then create it with live steps, retry, CoreKit sign-in and a Show details log. Or use the quick start (name and version, no AI). Same server calls as the old wizard.
+- **Not in the new app yet:** the Project overview and health, API and sign-in settings, the theme wizard. Use `LAUNCHPAD_UI=classic` for those for now.
+- **Verified:** the new app builds, the server serves it, and the server tests pass (301). **Not looked at in a browser, and no tests for the new screens.**
+
+### Workspace layout (stage 1 of the redesign, not released) - 2026-12-01
+
+UI only, no server change (API level stays 8).
+
+- **Top bar instead of the sidebar:** project switcher with recent projects, Open in VS Code (a `vscode://file/` link, no command is run), Preview, Project, quick find, colours and settings. With no project open a **Knowledge** button reaches the skills.
+- **Project page tabs:** Overview and health, API and sign-in, Theme, Knowledge.
+- **New flow, as the owner described it (replaces the wizard tried earlier the same day):**
+  1. **Home** is just the project picker and creator (open a folder, recent projects, plan a new project).
+  2. **Settings menu** (the gear) now has **Settings** (Claude Code, model) and **Skills**. The Skills page lists everything Launchpad knows and teaches a new library from a package or docs. "Teach a library" left the home screen and "Knowledge" left the Project tabs.
+  3. **Pages** is the screen for an open project: every page that can be edited with AI (search, **Edit with AI**), a **＋ New page** button, and the plan's pages still to build.
+  4. **Assistant** opens when a page is picked or a new page is started: the chat on the left (questions, plan, replies; a proposed change shows as a short note), and **updates on the right** with three tabs: **Changes** (the diff, Apply or Discard, undo; a dot shows when a change is waiting), **Preview** (the running app in a frame, shown after a change is applied) and **History** (undo and redo). On a narrow screen the two sides stack.
+- **The request box:** type `@` to switch page, `/` for a ready-made change (Tab takes the first suggestion, Esc closes), or use the buttons. Up and down arrows bring back earlier prompts.
+- **Follows the approved mockup (`docs/mockups/launchpad-v2.html`).** The Pages screen has a box at the top to describe a new page (with example chips) and a list of existing pages with **Edit with AI**.
+- **Questions are easier to read.** The assistant's questions show one at a time with a progress bar, tap-to-choose answers with the suggested one already selected (single choices move on by themselves), Back, "Use suggested answers for all", and a short question-and-answer summary once answered. The plan (spec) shows a collapsed preview with **Read the whole plan**, **Approve and build** and **Ask for changes**.
+- **Quick mode (faster pages), on by default. API level 9, so restart Launchpad.** Each request carries `quick: true`. The assistant is told not to ask questions or write a spec, to use sensible defaults and list its guesses as assumptions, and to go straight to proposing files. This removes two Claude Code runs (each reloads the instructions) from a simple page. A switch under the request box, **Ask me questions first**, turns the old behaviour back on. Works through Claude Code only. Server: `QUICK_NOTE` in `claude-agent.ts`.
+- **Live progress:** while the assistant works, the chat lists each step with how long it took, and says which mode it is in.
+- **Not measured:** how much faster quick mode really is has not been timed on a real run.
+- **Not yet done:** git checkpoints, reading a project's own environment files, the theme wizard, a project log, a check in a real browser, and tests for the new screens and the picker. Verified: `ng build` and the 42 existing UI tests pass. The component style budget was raised from 4 kB to 6 kB.
+
 ### Launchpad 0.7.0 (Claude Code instead of an API key, not released) - 2026-11-30
 
 Requested by the owner: no API key. **API level 8**, so restart Launchpad.

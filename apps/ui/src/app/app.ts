@@ -13,28 +13,6 @@ import { ThemePage } from './theme-page';
 import { folderName } from './recent';
 import { Workspace, type View } from './workspace';
 
-interface NavItem {
-  view: View;
-  label: string;
-  icon: string;
-  needsProject?: boolean;
-  soon?: boolean;
-}
-
-/** Screens about the open project. */
-const PROJECT_NAV: NavItem[] = [
-  { view: 'build', label: 'Build pages', icon: '🛠️' },
-  { view: 'project', label: 'Overview and health', icon: '📋' },
-  { view: 'api', label: 'API and sign-in', icon: '🔌' },
-];
-
-/** Screens about Launchpad itself. */
-const APP_NAV: NavItem[] = [
-  { view: 'home', label: 'Home', icon: '🏠' },
-  { view: 'skills', label: 'Skills', icon: '🎓' },
-  { view: 'theme', label: 'Theme', icon: '🎨', soon: true },
-];
-
 @Component({
   selector: 'app-root',
   imports: [Home, NewProject, BuildStep, ProjectPage, ApiPage, SkillsPage, LearnWizard, ThemePage, SettingsDialog, Palette],
@@ -44,9 +22,35 @@ const APP_NAV: NavItem[] = [
 })
 export class App implements OnInit {
   protected readonly ws = inject(Workspace);
-  protected readonly projectNav = PROJECT_NAV;
-  protected readonly appNav = APP_NAV;
   protected readonly preview = inject(PreviewService);
+
+  /** The tabs of the Project page. */
+  protected readonly hubTabs: { view: View; label: string }[] = [
+    { view: 'project', label: 'Overview and health' },
+    { view: 'api', label: 'API and sign-in' },
+    { view: 'theme', label: 'Theme' },
+    { view: 'skills', label: 'Knowledge' },
+  ];
+
+  /** True while one of the Project page tabs is showing. */
+  protected readonly hubOpen = computed(() => ['project', 'api', 'theme'].includes(this.ws.view()));
+
+  /** Skills (and teaching a new one) live under the settings menu, not the project. */
+  protected readonly skillsOpen = computed(() => this.ws.view() === 'skills' || this.ws.view() === 'learn');
+
+  /** Recent projects, for the switcher. */
+  protected readonly recentProjects = computed(() => this.ws.recents().map((path) => ({ path, name: folderName(path) })));
+
+  protected openRecent(path: string): void {
+    void this.ws.openProject(path).catch(() => this.ws.go('home'));
+  }
+
+  /** Hands the folder to VS Code through its own link. Launchpad runs no command. */
+  protected openInVsCode(): void {
+    const root = this.ws.project()?.root;
+    if (!root) return;
+    window.location.href = 'vscode://file/' + encodeURI(root.split(String.fromCharCode(92)).join('/'));
+  }
 
   constructor() {
     // When the screen changes, move the keyboard and the screen reader to the new screen's content.
@@ -63,7 +67,7 @@ export class App implements OnInit {
     });
   }
 
-  /** The sidebar highlights "Skills" while teaching a library, and "Home" while planning a new project. */
+  /** The Project tabs highlight "Skills" while teaching a library, and "Home" while planning a new project. */
   protected readonly active = computed<View>(() => {
     const v = this.ws.view();
     return v === 'learn' ? 'skills' : v === 'new' ? 'home' : v;

@@ -1,250 +1,285 @@
-<section class="lp-build" aria-labelledby="build-title">
-  @if (ws.project(); as p) {
-    <!-- The one line that says what this project is built with, and the preview -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-      <div class="d-flex flex-wrap align-items-center gap-2 small">
-        <span class="text-secondary">Building with</span>
-        @for (s of ws.libraries(); track s.id) {
-          <span class="badge text-bg-secondary fw-normal">{{ s.name }}</span>
-        } @empty {
-          <span class="badge text-bg-light border fw-normal">Plain Angular</span>
-          <button type="button" class="btn btn-link btn-sm p-0" (click)="ws.go('skills')">Teach a library</button>
+@if (ws.project(); as p) {
+  <!-- ============ Pages: everything you can edit with the assistant ============ -->
+  @if (screen() === 'pages') {
+    <section class="lp-pages" aria-labelledby="pages-title">
+      <h1 id="pages-title" class="lp-title">Pages</h1>
+      <p class="lp-lead">{{ p.name }} · {{ libraryNames() }}. Change a page with AI, or describe a new one.</p>
+
+      <form class="lp-newpage" (ngSubmit)="createFromPages()">
+        <label class="lp-sr-only" for="newpage">Describe a new page</label>
+        <input id="newpage" name="newpage" class="lp-newpage__input" autocomplete="off" placeholder="Describe a new page, e.g. a contact form with name, email and message…" [ngModel]="newText()" (ngModelChange)="newText.set($event)" [disabled]="ws.needsKey()" />
+        <button type="submit" class="btn btn-primary" [disabled]="ws.needsKey() || !newText().trim()">Create</button>
+      </form>
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        @for (e of examples; track e) {
+          <button type="button" class="lp-chip" [disabled]="ws.needsKey()" (click)="newText.set(e)">{{ e }}</button>
         }
       </div>
-      @if (view() === 'chat') {
-        <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" [disabled]="busy()" (click)="startOver()">Start over</button>
+
+      @if (ws.needsKey()) {
+        <div class="alert alert-warning d-flex align-items-center justify-content-between gap-3" role="alert">
+          <span>{{ ws.assistantMessage() }}</span>
+          <button type="button" class="btn btn-sm btn-warning" (click)="ws.settingsOpen.set(true)">Open settings</button>
+        </div>
       }
-    </div>
 
-    @if (ws.needsKey()) {
-      <div class="alert alert-warning d-flex align-items-center justify-content-between gap-3" role="alert">
-        <span>{{ ws.assistantMessage() }}</span>
-        <button type="button" class="btn btn-sm btn-warning" (click)="ws.settingsOpen.set(true)">Open settings</button>
-      </div>
-    }
-
-    @if (ws.houseNoticeShown() && ws.house(); as h) {
-      <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2" role="status">
-        <span>
-          @switch (h.status) {
-            @case ('created') {
-              Launchpad read how <strong>{{ p.name }}</strong> is written ({{ h.pages }} {{ h.pages === 1 ? 'page' : 'pages' }}, {{ h.files }} files) and made a style guide for it. The assistant will follow it.
+      @if (ws.houseNoticeShown() && ws.house(); as h) {
+        <div class="lp-notice" role="status">
+          <span>
+            @switch (h.status) {
+              @case ('created') {
+                Launchpad read how <strong>{{ p.name }}</strong> is written ({{ h.pages }} {{ h.pages === 1 ? 'page' : 'pages' }}) and made a style guide for it. The assistant will follow it.
+              }
+              @case ('updated') {
+                The project has changed, so Launchpad read it again and updated its style guide.
+              }
+              @default {
+                The project has changed since the AI-written style guide was made.
+              }
             }
-            @case ('updated') {
-              The project has changed, so Launchpad read it again and updated its style guide.
-            }
-            @default {
-              The project has changed since the AI-written style guide was made.
-            }
-          }
-        </span>
-        <span class="d-flex flex-wrap gap-2">
-          @if (!ws.needsKey()) {
-            <button type="button" class="btn btn-sm btn-outline-primary" (click)="ws.learnPrefill.set({ mode: 'project' }); ws.go('learn')">{{ h.status === 'stale' ? 'Refresh with AI' : 'Improve with AI' }}</button>
-          }
-          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="ws.go('skills')">See it</button>
+          </span>
           <button type="button" class="btn btn-sm btn-link" (click)="ws.houseNoticeShown.set(false)">Dismiss</button>
-        </span>
-      </div>
-    }
+        </div>
+      }
 
-    @if (libraryToSetUp(); as lib) {
-      <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2" role="note">
-        <span>{{ lib.name }} is installed. If it is not set up in the app yet, the assistant can do that as your first task.</span>
-        <span class="d-flex gap-2">
-          <button type="button" class="btn btn-sm btn-primary" [disabled]="ws.needsKey()" (click)="setUpLibrary(lib.name)">Set it up</button>
-          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="setupDismissed.set(true)">Not now</button>
-        </span>
-      </div>
-    }
-
-    <!-- 1. The choice -->
-    @if (view() === 'choose') {
-      <h1 id="build-title" class="h3 mb-3">What would you like to do?</h1>
-      <div class="lp-cards mb-4">
-        <button type="button" class="card lp-action text-start" [disabled]="ws.needsKey()" (click)="mode.set('create')">
-          <span class="card-body">
-            <span class="lp-action__icon d-block" aria-hidden="true">✨</span>
-            <span class="h5 d-block">Create a new page</span>
-            <span class="d-block text-secondary small">Describe the page in your own words. The assistant asks a few questions, shows you a plan, then writes the files.</span>
+      @if (libraryToSetUp(); as lib) {
+        <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2" role="note">
+          <span>{{ lib.name }} is installed. If it is not set up in the app yet, the assistant can do that as your first task.</span>
+          <span class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-primary" [disabled]="ws.needsKey()" (click)="setUpLibrary(lib.name)">Set it up</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="setupDismissed.set(true)">Not now</button>
           </span>
-        </button>
-        <button type="button" class="card lp-action text-start" (click)="mode.set('change')">
-          <span class="card-body">
-            <span class="lp-action__icon d-block" aria-hidden="true">✏️</span>
-            <span class="h5 d-block">Change an existing page</span>
-            <span class="d-block text-secondary small">
-              Pick one of this project's pages, then choose a change (make it accessible, add validation…) or describe your own.
-            </span>
-            <span class="badge text-bg-light border mt-2">{{ pageCount() === null ? 'Looking…' : pageCount() === 0 ? 'No pages yet' : pageCount() + (pageCount() === 1 ? ' page' : ' pages') + ' found' }}</span>
-          </span>
-        </button>
-      </div>
+        </div>
+      }
 
       @if (ws.plan(); as plan) {
         @if (todoPages().length) {
-          <div class="card mb-3">
-            <div class="card-header fw-semibold">From your plan, still to build ({{ todoPages().length }})</div>
-            <ul class="list-group list-group-flush">
-              @for (pg of todoPages().slice(0, 4); track pg.id) {
-                <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
-                  <span><strong>{{ pg.name }}</strong><span class="text-secondary small ms-2">{{ pg.description }}</span></span>
-                  <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="busy() || ws.needsKey()" (click)="ws.buildPage(pg)">Build this page</button>
-                </li>
-              }
-            </ul>
+          <div class="lp-todo">
+            <div class="lp-todo__head">From your plan, still to build ({{ todoPages().length }})</div>
+            @for (pg of todoPages().slice(0, 4); track pg.id) {
+              <div class="lp-todo__row">
+                <span><strong>{{ pg.name }}</strong><span class="text-secondary small ms-2">{{ pg.description }}</span></span>
+                <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="busy() || ws.needsKey()" (click)="ws.buildPage(pg)">Build with AI</button>
+              </div>
+            }
             @if (todoPages().length > 4) {
-              <div class="card-footer small text-secondary">The rest are on the Project screen.</div>
+              <div class="small text-secondary mt-2">The rest are on the Project screen.</div>
             }
           </div>
-        } @else {
-          <div class="alert alert-success py-2" role="status">Every page in your plan "{{ plan.title }}" is built.</div>
         }
       }
-    }
 
-    <!-- 2a. Create a new page -->
-    @if (view() === 'create') {
-      <button type="button" class="btn btn-link px-0 mb-1" (click)="mode.set('choose')">← Back</button>
-      <h1 id="build-title" class="h3 mb-1">Create a new page</h1>
-      <p class="text-secondary mb-3">Describe it in your own words. You can answer questions and approve a plan before any file is written, and undo anything afterwards.</p>
-      <div class="mb-3">
-        <div class="small text-secondary mb-2">Or start from an example</div>
-        <div class="d-flex flex-wrap gap-2">
-          @for (e of examples; track e) {
-            <button type="button" class="btn btn-sm btn-outline-primary" (click)="useExample(e)">{{ e }}</button>
+      <app-pages-panel [refresh]="historyVersion()" />
+    </section>
+  } @else {
+    <!-- ============ Assistant: chat on the left, updates on the right ============ -->
+    <section class="lp-assist" aria-label="Assistant">
+      <header class="lp-assist__head">
+        <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="busy()" (click)="startOver()">← Pages</button>
+        <div class="lp-assist__title">
+          <strong>{{ ws.editTarget()?.name ?? 'New page' }}</strong>
+          @if (ws.editTarget()?.route; as r) {
+            <code class="small ms-2">{{ r }}</code>
           }
         </div>
-      </div>
-    }
+      </header>
 
-    <!-- 2b. Change an existing page -->
-    @if (view() === 'change') {
-      @if (ws.editTarget(); as t) {
-        <h1 id="build-title" class="h3 mb-3">Change {{ t.name }}</h1>
-        <div class="card border-primary mb-3">
-          <div class="card-body">
-            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-              <div>
-                @if (t.route) {
-                  <code class="small">{{ t.route }}</code>
+      <div class="lp-assist__cols">
+        <!-- Left: the conversation -->
+        <div class="lp-chat">
+          <div class="lp-chat__scroll" aria-live="polite">
+            @if (items().length === 0) {
+              <div class="lp-chat__hello">
+                @if (ws.editTarget(); as t) {
+                  <h1 class="lp-title lp-title--sm">What should change on {{ t.name }}?</h1>
+                  <p class="lp-lead">Pick a change, or describe your own.</p>
+                  <div class="d-flex flex-wrap gap-2">
+                    @for (a of editActions(); track a.label) {
+                      <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="busy() || ws.needsKey()" (click)="doAction(a)">{{ a.label }}</button>
+                    }
+                  </div>
+                } @else {
+                  <h1 class="lp-title lp-title--sm">Describe the new page</h1>
+                  <p class="lp-lead">In your own words. The assistant asks a few questions first, and nothing is written until you approve it.</p>
+                  <div class="d-flex flex-wrap gap-2">
+                    @for (e of examples; track e) {
+                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="useExample(e)">{{ e }}</button>
+                    }
+                  </div>
                 }
-                <div class="small text-secondary">{{ t.files.join(', ') }}</div>
               </div>
-              <div class="d-flex gap-2">
-                @if (canPreview(t)) {
-                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="preview.open(t.route)">Preview ↗</button>
+            }
+
+            <div class="vstack gap-3">
+              @for (item of items(); track item.id) {
+                @switch (item.kind) {
+                  @case ('user') {
+                    <div class="lp-bubble lp-bubble--user">{{ item.text }}</div>
+                  }
+                  @case ('assistant') {
+                    <div class="lp-bubble lp-bubble--assistant lp-markdown" [innerHTML]="item.text | md"></div>
+                  }
+                  @case ('error') {
+                    <div class="alert alert-danger mb-0" role="alert">{{ item.text }}</div>
+                  }
+                  @case ('ask') {
+                    <app-ask-card [item]="item" (answer)="answer(item, $event.content)" />
+                  }
+                  @case ('spec') {
+                    <app-spec-card [item]="item" (decide)="answer(item, $event.content, $event.summary)" />
+                  }
+                  @case ('proposal') {
+                    <button type="button" class="lp-note" (click)="utab.set('changes')">
+                      <span aria-hidden="true">{{ item.outcome?.kind === 'applied' ? (item.outcome?.undone ? '↶' : '✓') : item.outcome?.kind === 'rejected' ? '✕' : '📄' }}</span>
+                      <span>
+                        {{ item.outcome?.kind === 'applied' ? (item.outcome?.undone ? 'Change undone' : 'Change applied') : item.outcome?.kind === 'rejected' ? 'Change discarded' : 'Change ready to review' }}
+                        · {{ item.files.length }} file{{ item.files.length === 1 ? '' : 's' }}
+                      </span>
+                      <span class="ms-auto small text-secondary">See it →</span>
+                    </button>
+                  }
                 }
-                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="ws.editTarget.set(null)">Choose another page</button>
-              </div>
-            </div>
-            <div class="small text-secondary mt-3 mb-1">Pick a change, or describe your own below</div>
-            <div class="d-flex flex-wrap gap-2">
-              @for (a of editActions(); track a.label) {
-                <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="busy() || ws.needsKey()" (click)="doAction(a)">{{ a.label }}</button>
               }
+              @if (busy()) {
+                <div class="lp-steps" role="status">
+                  @for (st of progress(); track $index) {
+                    <div class="lp-stepline" [class.is-done]="st.done">
+                      <span class="lp-stepline__dot" aria-hidden="true">
+                        @if (st.done) { ✓ } @else { <span class="spinner-border spinner-border-sm"></span> }
+                      </span>
+                      <span>{{ st.label }}</span>
+                      <span class="ms-auto small">{{ st.done ? st.secs + ' s' : elapsedText() }}</span>
+                    </div>
+                  }
+                  <div class="d-flex align-items-center justify-content-between mt-1">
+                    <span class="small text-secondary">{{ askFirst() ? 'Questions first, so this takes a little longer.' : 'Quick mode: starting straight away with sensible defaults.' }}</span>
+                    <button type="button" class="btn btn-sm btn-link p-0" (click)="stop()">Stop</button>
+                  </div>
+                </div>
+                @if (elapsed() >= 60) {
+                  <div class="small text-secondary" role="status">This is taking a while. Launchpad is still working, and you can stop it any time.</div>
+                }
+              }
+              <div #bottom></div>
             </div>
           </div>
-        </div>
-      } @else {
-        <button type="button" class="btn btn-link px-0 mb-1" (click)="mode.set('choose')">← Back</button>
-        <h1 id="build-title" class="h3 mb-1">Change an existing page</h1>
-        <p class="text-secondary mb-3">Which page?</p>
-        <app-pages-panel [refresh]="historyVersion()" />
-      }
-    }
 
-    <!-- 3. The conversation -->
-    @if (view() === 'chat') {
-      <h1 id="build-title" class="lp-sr-only">Build</h1>
-      @if (ws.editTarget(); as t) {
-        <div class="small text-secondary mb-2">Changing <strong class="text-body">{{ t.name }}</strong>@if (t.route) { <code class="ms-1">{{ t.route }}</code> }</div>
-      }
-    }
-  }
-
-  <div class="lp-timeline vstack gap-3" aria-live="polite">
-    @for (item of items(); track item.id) {
-      @switch (item.kind) {
-        @case ('user') {
-          <div class="lp-bubble lp-bubble--user">{{ item.text }}</div>
-        }
-        @case ('assistant') {
-          <div class="lp-bubble lp-bubble--assistant lp-markdown" [innerHTML]="item.text | md"></div>
-        }
-        @case ('error') {
-          <div class="alert alert-danger mb-0" role="alert">{{ item.text }}</div>
-        }
-        @case ('ask') {
-          <app-ask-card [item]="item" (answer)="answer(item, $event.content)" />
-        }
-        @case ('spec') {
-          <app-spec-card [item]="item" (decide)="answer(item, $event.content, $event.summary)" />
-        }
-        @case ('proposal') {
-          <app-proposal-card [item]="item" [sessionId]="ws.sessionId()!" [projectRoot]="ws.project()!.root" (outcome)="setOutcome(item, $event)" />
-        }
-      }
-    }
-    @if (busy()) {
-      <div class="d-flex align-items-center gap-2 text-secondary" role="status">
-        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-        <span>{{ status() }}…</span>
-        @if (elapsed() >= 10) {
-          <span class="small">{{ elapsedText() }}</span>
-        }
-        <button type="button" class="btn btn-sm btn-link" (click)="stop()">Stop</button>
-      </div>
-      @if (elapsed() >= 60) {
-        <div class="small text-secondary" role="status">A full spec or page can take several minutes. Launchpad is still working, and you can stop it any time.</div>
-      }
-    }
-    <div #bottom></div>
-  </div>
-
-  <!-- The message box is only shown when there is something to say: after choosing, or once a conversation has started -->
-  @if (view() !== 'choose' && !(view() === 'change' && !ws.editTarget())) {
-    <form class="lp-composer card card-body" (ngSubmit)="sendDraft()">
-      <label class="lp-sr-only" for="prompt">Your request</label>
-      <textarea
-        id="prompt"
-        name="prompt"
-        class="form-control border-0 shadow-none px-0"
-        rows="3"
-        [placeholder]="placeholder()"
-        [(ngModel)]="draft"
-        [disabled]="busy() || ws.needsKey()"
-        (keydown)="onKey($event)"
-      ></textarea>
-      <div class="d-flex align-items-center justify-content-between gap-3">
-        <span class="d-flex flex-wrap align-items-center gap-2 small text-secondary">
-          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!canUndo() || changing() || busy()" title="Undo the latest change Launchpad made" (click)="undoLatest()">↶ Undo</button>
-          <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!canRedo() || changing() || busy()" title="Put back the change you undid last" (click)="redoLatest()">↷ Redo</button>
-          <span>Ctrl+Enter to send
-          @if (tokens().input + tokens().output > 0) {
-            · {{ tokens().input | number }} in, {{ tokens().output | number }} out tokens
-          }
-          </span>
-        </span>
-        <button type="submit" class="btn btn-primary" [disabled]="busy() || ws.needsKey() || !draft.trim()">Send</button>
-      </div>
-    </form>
-  }
-
-  @if (ws.project(); as p) {
-    <!-- Housekeeping, out of the way -->
-    <div class="mt-3">
-      @if (warnings().length) {
-        <details class="small text-secondary mb-2">
-          <summary>{{ warnings().length }} thing{{ warnings().length === 1 ? '' : 's' }} to know about this project</summary>
-          <ul class="mb-0 mt-2 ps-3">
-            @for (w of warnings(); track w) {
-              <li>{{ w }}</li>
+          <form class="lp-composer" (ngSubmit)="sendDraft()">
+            @if (menu(); as m) {
+              <div class="lp-menu-pop list-group" role="listbox" [attr.aria-label]="m.kind === 'page' ? 'Pick a page' : 'Pick an action'">
+                @if (m.kind === 'page') {
+                  @for (pg of m.pages; track pg.id) {
+                    <button type="button" role="option" class="list-group-item list-group-item-action" (mousedown)="$event.preventDefault()" (click)="pickPage(pg)">
+                      <strong>{{ pg.name }}</strong> @if (pg.route) { <code class="ms-2 small">{{ pg.route }}</code> }
+                    </button>
+                  } @empty {
+                    <div class="list-group-item text-secondary small">No page matches.</div>
+                  }
+                } @else {
+                  @if (!ws.editTarget()) {
+                    <div class="list-group-item text-secondary small">Pick a page first: type <kbd>@</kbd> and its name.</div>
+                  }
+                  @for (a of m.actions; track a.label) {
+                    <button type="button" role="option" class="list-group-item list-group-item-action" (mousedown)="$event.preventDefault()" (click)="pickAction(a)">{{ a.label }}</button>
+                  }
+                }
+              </div>
             }
-          </ul>
-        </details>
-      }
-      <app-history-panel [root]="p.root" [refresh]="historyVersion()" (changed)="onChange($event)" />
-    </div>
+            <label class="lp-sr-only" for="prompt">Your request</label>
+            <textarea
+              id="prompt"
+              name="prompt"
+              class="form-control border-0 shadow-none px-0"
+              rows="2"
+              [placeholder]="placeholder()"
+              [ngModel]="draft()"
+              (ngModelChange)="draft.set($event)"
+              [disabled]="busy() || ws.needsKey()"
+              (keydown)="onKey($event)"
+            ></textarea>
+            <div class="d-flex align-items-center justify-content-between gap-3">
+              <span class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Switch to another page" (click)="insertToken('@')">@ Page</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Pick a ready-made change" (click)="insertToken('/')">/ Action</button>
+                <label class="d-inline-flex align-items-center gap-1 small text-secondary mb-0" title="Off: the assistant starts straight away with sensible defaults. On: it asks you questions first.">
+                  <input type="checkbox" class="form-check-input mt-0" [checked]="askFirst()" (change)="askFirst.set(!askFirst())" /> Ask me questions first
+                </label>
+              </span>
+              <button type="submit" class="btn btn-primary" [disabled]="busy() || ws.needsKey() || !draft().trim()">Send</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Right: what the assistant has done to the project -->
+        <aside class="lp-upd" aria-label="Updates">
+          <div class="lp-upd__tabs" role="tablist">
+            <button type="button" role="tab" class="lp-upd__tab" [class.is-active]="utab() === 'changes'" [attr.aria-selected]="utab() === 'changes'" (click)="utab.set('changes')">
+              Changes @if (pendingReview()) { <span class="lp-upd__dot" aria-label="Waiting for your review"></span> }
+            </button>
+            <button type="button" role="tab" class="lp-upd__tab" [class.is-active]="utab() === 'preview'" [attr.aria-selected]="utab() === 'preview'" (click)="utab.set('preview')">Preview</button>
+            <button type="button" role="tab" class="lp-upd__tab" [class.is-active]="utab() === 'history'" [attr.aria-selected]="utab() === 'history'" (click)="utab.set('history')">History</button>
+          </div>
+
+          <div class="lp-upd__body" role="tabpanel">
+            @switch (utab()) {
+              @case ('changes') {
+                @if (latestProposal(); as latest) {
+                  <app-proposal-card [item]="latest.item" [sessionId]="ws.sessionId()!" [projectRoot]="p.root" (outcome)="setOutcome(latest.item, $event)" />
+                } @else {
+                  <div class="lp-upd__empty">
+                    <div class="lp-upd__icon" aria-hidden="true">📄</div>
+                    <p class="mb-1"><strong>Changes appear here</strong></p>
+                    <p class="small mb-0">When the assistant proposes files you see them as a diff, and you decide whether to apply them. Nothing is written until you do.</p>
+                  </div>
+                }
+              }
+              @case ('preview') {
+                @switch (preview.status().state) {
+                  @case ('running') {
+                    <div class="lp-upd__bar">
+                      <span class="lp-dot is-ok" aria-hidden="true"></span>
+                      <code class="text-truncate">{{ frameRoute() }}</code>
+                      <span class="flex-grow-1"></span>
+                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="reloadFrame()">Reload</button>
+                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="preview.open(frameRoute())">Open ↗</button>
+                      <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="preview.busy()" (click)="preview.stop()">Stop</button>
+                    </div>
+                    @for (k of [frameKey()]; track k) {
+                      <iframe class="lp-upd__frame" title="Preview of {{ p.name }}" [src]="frameUrl()"></iframe>
+                    }
+                  }
+                  @case ('starting') {
+                    <div class="lp-upd__empty"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Compiling your project. About half a minute.</div>
+                  }
+                  @default {
+                    <div class="lp-upd__empty">
+                      <div class="lp-upd__icon" aria-hidden="true">▶</div>
+                      <p class="mb-2">See your app here as you approve changes.</p>
+                      <button type="button" class="btn btn-primary" [disabled]="preview.busy()" (click)="preview.start()">Start preview</button>
+                      @if (preview.status().state === 'failed') {
+                        <p class="text-danger small mt-2 mb-0">It did not start. {{ preview.status().message }}</p>
+                      }
+                      @if (preview.error(); as err) {
+                        <p class="text-danger small mt-2 mb-0" role="alert">{{ err }}</p>
+                      }
+                    </div>
+                  }
+                }
+              }
+              @case ('history') {
+                <div class="d-flex gap-2 mb-2">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!canUndo() || changing() || busy()" (click)="undoLatest()">↶ Undo latest</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!canRedo() || changing() || busy()" (click)="redoLatest()">↷ Redo</button>
+                  @if (tokens().input + tokens().output > 0) {
+                    <span class="small text-secondary ms-auto align-self-center">{{ tokens().input | number }} in · {{ tokens().output | number }} out</span>
+                  }
+                </div>
+                <app-history-panel [root]="p.root" [refresh]="historyVersion()" (changed)="onChange($event)" />
+              }
+            }
+          </div>
+        </aside>
+      </div>
+    </section>
   }
-</section>
+}

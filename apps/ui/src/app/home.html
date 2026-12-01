@@ -69,15 +69,6 @@
             <button type="button" class="btn btn-primary" (click)="newProject()">Plan a new project</button>
           </div>
         </div>
-
-        <div class="card lp-action">
-          <div class="card-body d-flex flex-column">
-            <div class="lp-action__icon" aria-hidden="true">🎓</div>
-            <h2 class="h5">Teach a library</h2>
-            <p class="text-secondary small flex-grow-1">Let Launchpad learn another component library, so it can build with it as well.</p>
-            <button type="button" class="btn btn-outline-primary" (click)="ws.go('learn')">Teach Launchpad</button>
-          </div>
-        </div>
       </div>
 
       @if (ws.project(); as p) {

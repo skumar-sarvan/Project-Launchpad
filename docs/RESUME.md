@@ -38,6 +38,30 @@ The owner finds the navigation confusing and wants a quick-start tool where prom
 4. Control: project log (server log file under the user's `.launchpad` folder plus an Activity tab), friendlier error handling with "copy diagnostics", git checkpoints, version bumps.
 5. Real end-to-end proof: a full conversation through the real Claude Code, a CoreKit project created with a CoreKit sign-in, then a developer trying it.
 
+## Stage 1 progress (2026-12-01)
+
+- **Rebuilt 2026-12-01 to the owner's flow (not committed).** Home = project picker and creator only. Gear menu = Settings and Skills (the skills page and the Teach wizard). An open project shows a **Pages** list with Edit with AI and New page (`build-step.*`, `screen()` is 'pages' or 'assist'). The assistant is chat on the left and Changes, Preview, History tabs on the right. `@`, `/` and up-arrow in the request box. An earlier four-step wizard was dropped. `ng build` and 42 UI tests pass. **Not looked at in a browser yet, no unit tests for the new logic.** Next: look at it and fix what is rough, tests for `screen()` and the picker, git checkpoints, reopen last project, environment-file detection (old stage 2), theme wizard, project log.
+- Earlier, an attempt was **reverted at the owner's request.** A first attempt spliced `_top.html` into `app.html`, replaced `app.scss` with `_shell.scss` and added `hubTabs`, `hubOpen`, `recentProjects`, `openRecent` and `openInVsCode` to `app.ts`. It built fine with `ng build`, but it was undone with `git checkout` of those three files. They are back to the committed version. The scratch files `apps/ui/_top.html` and `_shell.scss` are still there, untouched, so stage 1 starts again from the "still to do" list above.
+- Reminder for the redo: the `openInVsCode` regex needs care (see the gotcha below), and with no project open there is no menu route to Skills, Theme or Learn in the new layout. Decide where those live.
+- Known gap: with no project open there is no menu route to Skills, Theme or Learn (only the quick find palette). Decide where those live.
+- Gotcha hit again: a patch script via shell halved a regex backslash. Avoid regex literals with backslashes in shell patches.
+
+- **2026-12-01, later:** the owner approved the mockup `docs/mockups/launchpad-v2.html` and asked for easy-to-read Q&A and faster page creation (3+ minutes for a simple page). Done: Q&A stepper (`ask-card.ts`), collapsible spec (`spec-card.ts`), Pages prompt box, progress steps, quick mode (API level 9, `QUICK_NOTE`). **Still to do: time a real run to confirm the saving (add timing in the server log), per-page model choice (Sonnet or Opus), and look at everything in a browser. (The top bar is now simplified: Project menu, Search, Settings menu; the pages list is clean rows.)**
+
+- **2026-12-01, latest: the interface was rebuilt from scratch** in `apps/ui/projects/web` (new design system from the mockup, no Bootstrap, old app untouched and available with `LAUNCHPAD_UI=classic`). See the CHANGELOG entry "New interface, built from scratch". **Next:** the owner looks at it and says what is off (new-project wizard added; untested against a real create); then port what is missing (Project overview and health, API and sign-in, theme), add tests, find out why the preview of the test project did not start (the Preview tab now shows the log), time quick mode on a real run, git checkpoints. Nothing is committed.
+
+## Side work: Visual Composer reference skill (started 2026-12-01, not committed)
+
+Update: all four `rendering/` contract files now exist and the key warnings are in `SKILL.md` section 7b.
+
+A reference skill about the Visual Composer (page builder) of an Angular CMS admin app and its storefront, in `skill/visual-composer/` (neutral wording, no client names). It is documentation only and is not registered as a Launchpad skill.
+
+- Done: `SKILL.md` (how it works), `INDEX.md`, `ADDING-A-MODULE.md`, `reference/` (one file per palette group: content, media, design, commerce, components), `rendering/page-and-layout.md`, `rendering/commerce-feeds.md`, `rendering/content-media.md`.
+- Pending: `rendering/components.md` (written by a background agent; check it exists and is complete), then a cross-check of the three rendering files against each other, and folding the admin-versus-storefront mismatches into `SKILL.md` as warnings.
+- Corrected: a Page is content type 2 (older docs say 0). **Open:** admin status enum has Published = 4 but the storefront filters `Status = 1`. Check the real API enum before saving pages outside the admin form.
+- Idea proposed, not started: a local MCP server with `list_modules`, `get_module`, `validate_page`, `build_page` (and optionally `save_page`, draft-only). Waiting on the owner's choice of standalone tool or part of Launchpad.
+- Other skills in the source repo not yet captured: its own `ck-controls-form` and `ck-grid-list` skills, forms builder, email builder, SEO and slug modules.
+
 ## Known issues and unverified things
 
 - A full real conversation through Claude Code with Launchpad's full instructions has not been run. The CoreKit project creation path has not been run end to end by the assistant (it needs a CoreKit feed sign-in). The owner's own run showed: a peer-dependency conflict (`ck-auth` 22.0.1 asks for `zone.js ~0.15`, Angular 22 uses 0.16), handled by the automatic `--legacy-peer-deps` retry, then blocked install scripts that Launchpad approves and rebuilds. The owner reported a problem after that point but only the install log was seen: the failure card text is still needed.
