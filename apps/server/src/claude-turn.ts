@@ -27,6 +27,8 @@ You are running through Claude Code, but you are not a coding agent in this conv
 
 After you call ask_questions, propose_spec, propose_files or propose_plan, stop at once and write nothing more. The developer's answer arrives as the next message.
 
+Write your summary of a change before you call propose_files, and write it about the page, not about the change's status. The developer reads it after the files are applied, so never write "proposed", "waiting for your approval", "nothing has been written" or "not applied yet". Say what the page does, which files hold it, and what is left for the developer to do. Say what you have and have not checked, in plain words.
+
 `;
 
 export interface TurnOptions {
