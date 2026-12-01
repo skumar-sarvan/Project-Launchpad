@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseSse, readToken } from './api.service';
-import { defaultAnswers, formatAnswers } from './chat';
-import { buildDiff } from './diff';
-import { matches } from './palette';
-import { tidyDescription } from './skills-page';
-import { addRecent, folderName, parentOf } from './recent';
+import { parseSse, readToken } from './core/api.service';
+import { defaultAnswers, formatAnswers } from './core/chat';
+import { matches } from './core/search';
+import { buildDiff } from './core/diff';
+import { addRecent, folderName, parentOf } from './core/recent';
 
 describe('reading the server stream', () => {
   const event = (e: object) => `data: ${JSON.stringify(e)}\n\n`;
@@ -120,8 +119,8 @@ describe('folder paths', () => {
 
 // ---- Setting up a project ------------------------------------------------------------------------------
 
-import { applySetupEvent, plannedSteps, projectNameProblem, retryState, startSetup, versionProblem, ANGULAR_CHOICES } from './setup-state';
-import type { SetupEvent, StepId } from './models';
+import { applySetupEvent, plannedSteps, projectNameProblem, retryState, startSetup, versionProblem, ANGULAR_CHOICES } from './core/setup-state';
+import type { SetupEvent, StepId } from './core/models';
 
 describe('the steps of setting up a project', () => {
   it('shows the whole plan up front, all waiting', () => {
@@ -184,7 +183,7 @@ describe('checking what the developer typed', () => {
   });
 });
 
-import { needsRestart, EXPECTED_API_LEVEL } from './workspace';
+import { needsRestart, EXPECTED_API_LEVEL } from './store';
 
 describe('noticing an out-of-date server', () => {
   it('asks for a restart when the server is older than the page, or does not say', () => {
@@ -245,18 +244,9 @@ describe('steps for each kind of new project', () => {
 
 describe('the quick find box', () => {
   it('matches when every word typed is somewhere in the text, in any order and case', () => {
-    expect(matches('Teach Launchpad a library', 'teach lib')).toBe(true);
-    expect(matches('Teach Launchpad a library', 'LIBRARY teach')).toBe(true);
-    expect(matches('Go to Home', 'skills')).toBe(false);
+    expect(matches('Edit Customers with AI', 'edit cust')).toBe(true);
+    expect(matches('Edit Customers with AI', 'AI customers')).toBe(true);
+    expect(matches('Go to Pages', 'skills')).toBe(false);
     expect(matches('anything', '')).toBe(true);
-  });
-});
-
-describe('one-line descriptions', () => {
-  it('stops where a code comment ends and keeps it short', () => {
-    expect(tidyDescription('Text shown when empty. */ export const X = 1;')).toBe('Text shown when empty.');
-    expect(tidyDescription('a   b\n c')).toBe('a b c');
-    expect(tidyDescription('x'.repeat(300))).toHaveLength(158);
-    expect(tidyDescription(null)).toBe('');
   });
 });

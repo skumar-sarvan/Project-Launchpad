@@ -26,8 +26,9 @@ import type { Planner, PlannerEvent } from './planner.ts';
 import { type SkillPack, SkillError, type SkillStore, setProjectSkill, libraryPacks } from './skills.ts';
 import { PickerBusy, PickerUnavailable, pickFolder } from './pick.ts';
 import { ProjectError, inspectProject, projectBrief } from './project.ts';
+import { applyTheme, fetchBrandColours, planTheme, readThemeState } from './theme.ts';
 import type { Runner } from './runner.ts';
-import { type LibraryChoice, RECOMMENDED_ANGULAR, SetupError, checkBuild, createProject, installPackages, repairProject, setupCk, signInCoreKit, type SetupEvent } from './scaffold.ts';
+import { CK_MODULES, type LibraryChoice, RECOMMENDED_ANGULAR, SetupError, checkBuild, createProject, installPackages, repairProject, setupCk, signInCoreKit, type SetupEvent } from './scaffold.ts';
 import type { SettingsStore } from './secrets.ts';
 import { SessionStore } from './sessions.ts';
 
@@ -39,6 +40,8 @@ export interface ClaudeServices {
   hub: McpHub;
   /** What is installed and whether it is signed in. Remembered for a short while unless `force` is set. */
   status: (force?: boolean) => Promise<ClaudeInfo>;
+  /** Signs in with Claude Code's own sign-in, and reports each step. */
+  login: (emit: (e: SetupEvent) => void, signal: AbortSignal) => Promise<void>;
 }
 
 export interface AppDeps {
@@ -104,7 +107,7 @@ const DraftBody = z.object({ source: SourceSchema, name: z.string().max(80).opti
 const SaveBody = z.object({ draftId: z.string(), name: z.string().max(80).optional(), guide: z.string().max(80_000).optional(), strict: z.boolean().optional() });
 const FolderBody = z.object({ folder: z.string().min(1) });
 const ProjectSkillBody = z.object({ path: z.string().min(1), id: z.string().min(1).max(60), enabled: z.boolean() });
-const PlanCreateBody = z.object({ folder: z.string().min(1), subfolder: z.boolean(), plan: PlanSchema });
+const PlanCreateBody = z.object({ folder: z.string().min(1), subfolder: z.boolean(), plan: PlanSchema, modules: z.array(z.string().max(30)).max(20).optional() });
 const PreviewBody = z.object({ path: z.string().min(1), configuration: z.enum(['development', 'uat', 'production']).optional() });
 const ApiConfigBody = z.object({ path: z.string().min(1), config: ApiConfigSchema });
 const ApiTestBody = z.object({
@@ -114,6 +117,13 @@ const ApiTestBody = z.object({
   tenantHeader: z.string().regex(/^[A-Za-z][A-Za-z0-9-]{0,40}$/),
   tenantId: z.string().max(100).optional(),
 });
+const ThemeBody = z.object({
+  path: z.string().min(1),
+  theme: z.unknown(),
+  logos: z.array(z.object({ slot: z.enum(['light', 'dark', 'icon']), filename: z.string().min(1).max(120), data: z.string().max(1_500_000) })).max(3).optional(),
+  includeStyles: z.boolean().optional(),
+});
+const BrandBody = z.object({ path: z.string().min(1), url: z.string().max(500).optional() });
 const PageStatusBody = z.object({ path: z.string().min(1), pageId: z.string().max(60), status: z.enum(['todo', 'built']) });
 const PickBody = z.object({ start: z.string().max(1000).optional() });
 const CreateBody = z.object({
@@ -121,6 +131,7 @@ const CreateBody = z.object({
   name: z.string().min(1).max(60),
   angularVersion: z.string().min(1).max(20),
   subfolder: z.boolean(),
+  modules: z.array(z.string().max(30)).max(20).optional(),
 });
 const ApplyBody = z.object({ toolUseId: z.string(), paths: z.array(z.string()).min(1), acknowledgeErrors: z.boolean().optional() });
 const RejectBody = z.object({ toolUseId: z.string(), reason: z.string().max(2000).optional() });
@@ -133,7 +144,8 @@ export function createApp(deps: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
   const smallJson = express.json({ limit: '2mb' });
-  app.use((req, res, next) => (req.path.startsWith('/mcp/') ? next() : smallJson(req, res, next)));
+  const themeJson = express.json({ limit: '6mb' });
+  app.use((req, res, next) => (req.path.startsWith('/mcp/') ? next() : req.path.startsWith('/api/projects/theme/') ? themeJson(req, res, next) : smallJson(req, res, next)));
 
   // Only this machine may talk to the server. This also blocks DNS-rebinding from other websites.
   app.use((req, res, next) => {
@@ -258,6 +270,20 @@ export function createApp(deps: AppDeps) {
   });
 
   // Creates an Angular project in an empty folder (or a new folder inside a folder that has files), then adds the CK controls.
+  // First-run sign-in to Claude Code. Runs Claude Code's own sign-in, and says whether it worked.
+  api.post('/claude/login', async (_req, res) => {
+    if (!deps.claude) {
+      res.status(404).json({ error: 'Claude Code is not available in this copy of Launchpad.' });
+      return;
+    }
+    await streamSetup(res, (emit, signal) => deps.claude!.login(emit, signal));
+  });
+
+  // The CoreKit modules a new project can include, for the checklist.
+  api.get('/ck-modules', (_req, res) => {
+    res.json({ modules: CK_MODULES });
+  });
+
   api.post('/projects/create', async (req, res) => {
     const body = parse(CreateBody, req.body, res);
     if (!body) return;
@@ -691,7 +717,7 @@ export function createApp(deps: AppDeps) {
         }
         emit(e);
       };
-      await createProject({ path: body.folder, name: plan.name, angularVersion: plan.angularVersion, subfolder: body.subfolder, library: lib.choice }, { run: deps.runner }, withPlan, signal);
+      await createProject({ path: body.folder, name: plan.name, angularVersion: plan.angularVersion, subfolder: body.subfolder, library: lib.choice, modules: body.modules }, { run: deps.runner }, withPlan, signal);
     });
   });
 
@@ -782,6 +808,75 @@ export function createApp(deps: AppDeps) {
     if (body.apiKey) headers[body.apiKeyHeader] = body.apiKey;
     if (body.tenantId) headers[body.tenantHeader] = body.tenantId;
     res.json(await testEndpoint(body.url, headers));
+  });
+
+  /* ---- Theme: brand colours, shape, type and logos ---- */
+
+  api.get('/projects/theme', (req, res) => {
+    const root = projectRootOf(req.query['path']);
+    if (!root) {
+      res.status(400).json({ error: 'That folder does not exist.' });
+      return;
+    }
+    res.json(readThemeState(root, inspectProject(root).name));
+  });
+
+  // What applying would write, file by file, without writing anything.
+  api.post('/projects/theme/plan', (req, res) => {
+    const body = parse(ThemeBody, req.body, res);
+    if (!body) return;
+    const root = projectRootOf(body.path);
+    if (!root) {
+      res.status(400).json({ error: 'That folder does not exist.' });
+      return;
+    }
+    const planned = planTheme(root, body.theme, body.logos ?? [], body.includeStyles ?? true);
+    if (!planned.ok) {
+      res.status(400).json({ error: planned.error });
+      return;
+    }
+    // A picture is not echoed back: only its size, for the review list.
+    const files = planned.plan.files.map((f) => (f.encoding === 'base64' ? { ...f, content: '' } : f));
+    res.json({ theme: planned.theme, plan: { ...planned.plan, files } });
+  });
+
+  api.post('/projects/theme/apply', (req, res) => {
+    const body = parse(ThemeBody, req.body, res);
+    if (!body) return;
+    const root = projectRootOf(body.path);
+    if (!root) {
+      res.status(400).json({ error: 'That folder does not exist.' });
+      return;
+    }
+    const done = applyTheme(root, body.theme, body.logos ?? [], body.includeStyles ?? true);
+    if (!done.ok) {
+      res.status(400).json({ error: done.error });
+      return;
+    }
+    res.json({ result: done.result, theme: done.theme, problems: done.plan.problems, fonts: done.plan.fonts });
+  });
+
+  // Reads brand colours from the project's API (or an address the developer typed). Nothing is written.
+  api.post('/projects/theme/brand', async (req, res) => {
+    const body = parse(BrandBody, req.body, res);
+    if (!body) return;
+    const root = projectRootOf(body.path);
+    if (!root) {
+      res.status(400).json({ error: 'That folder does not exist.' });
+      return;
+    }
+    const info = inspectProject(root);
+    const url = body.url?.trim() || readThemeState(root, info.name).brandUrl;
+    if (!url) {
+      res.status(400).json({ error: 'There is no API address to ask. Set one on the API screen, or type the address of the brand settings.' });
+      return;
+    }
+    const out = await fetchBrandColours(root, info.name, url);
+    if (!out.ok) {
+      res.status(502).json({ error: out.error });
+      return;
+    }
+    res.json({ colours: out.colours, url: out.url });
   });
 
   api.get('/projects/pages', (req, res) => {

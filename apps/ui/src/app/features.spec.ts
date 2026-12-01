@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { formatElapsed } from './chat';
-import { apiProblems, copyEnv, envIsEmpty, signInPrompt, urlProblem } from './api-form';
-import type { ApiConfig, EnvSettings } from './models';
-import { EDIT_ACTIONS, canPreview } from './pages-panel';
-import { previewAddress } from './preview.service';
-import { editPrompt } from './workspace';
+import { formatElapsed } from './core/chat';
+import { apiProblems, copyEnv, envIsEmpty, signInPrompt, urlProblem } from './core/api-form';
+import type { ApiConfig, EnvSettings } from './core/models';
+import { ACTIONS as EDIT_ACTIONS, canPreview, editPrompt } from './store';
+import { previewAddress } from './preview';
 
 const env = (patch: Partial<EnvSettings> = {}): EnvSettings => ({
   authUrl: '',

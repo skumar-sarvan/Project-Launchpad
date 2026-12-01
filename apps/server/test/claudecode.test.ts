@@ -186,6 +186,7 @@ describe('the assistant through Claude Code, end to end with a stand-in for the 
       planner: new ClaudeCodePlanner({ planner, ...deps }),
       guide: makeCodeGuide(deps),
       hub,
+      login: async () => {},
       status: async () => ({ found: true, path: 'claude', version: '2.1.322', signedIn, method: 'claude.ai', message: signedIn ? 'Claude Code 2.1.322 is ready.' : 'Claude Code is installed but not signed in.' }),
     };
     const uiDist = tempDir('lp-ui-');

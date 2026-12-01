@@ -1,0 +1,9 @@
+# btn-cell-renderer
+
+- Library: `@ck-core/ck-grid` 22.3.5
+- Kind: component
+- Class: `BtnCellRendererComponent`
+- Standalone: no (import `CkGridModule`)
+- Works with forms (formControlName, ngModel): no
+
+_Written from the library's typings. Only the inputs and outputs above exist._

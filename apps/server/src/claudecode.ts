@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { SetupEvent } from './scaffold.ts';
 import { killTree } from './runner.ts';
 import { compareVersions } from './skillupdates.ts';
 
@@ -134,6 +135,77 @@ export async function claudeInfo(binary: string | null, exec: QuickExec = quickE
         ? `Claude Code ${version ?? ''} is ready${method ? ` (signed in with ${method})` : ''}.`
         : `Claude Code ${version ?? ''} was found. Launchpad could not check whether it is signed in.`;
   return { found: true, path: binary, version, signedIn, method, message: message.replace('  ', ' ') };
+}
+
+/** Runs one fixed Claude Code command and passes what it prints on. Returns its exit code, or null if it could not run. */
+export type LoginExec = (binary: string, args: string[], onLog: (text: string) => void, signal?: AbortSignal) => Promise<number | null>;
+
+const ANSI = new RegExp(String.fromCharCode(27) + '\\[[0-9;]*[A-Za-z]', 'g');
+const LOGIN_TIMEOUT_MS = 5 * 60_000;
+
+export const loginExec: LoginExec = (binary, args, onLog, signal) =>
+  new Promise((resolve) => {
+    let child: ReturnType<typeof spawn>;
+    try {
+      child = spawn(binary, args, { shell: needsShell(binary), windowsHide: false, stdio: ['ignore', 'pipe', 'pipe'], env: cleanEnv() });
+    } catch {
+      resolve(null);
+      return;
+    }
+    const timer = setTimeout(() => killTree(child.pid), LOGIN_TIMEOUT_MS);
+    const stop = () => killTree(child.pid);
+    signal?.addEventListener('abort', stop, { once: true });
+    const pass = (d: Buffer) => {
+      for (const line of d.toString('utf8').replace(ANSI, '').split(/\r?\n/)) if (line.trim()) onLog(line.trim());
+    };
+    child.stdout?.on('data', pass);
+    child.stderr?.on('data', pass);
+    child.on('error', () => {
+      clearTimeout(timer);
+      resolve(null);
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', stop);
+      resolve(code);
+    });
+  });
+
+/**
+ * Signs the developer in to Claude Code, with Claude Code's own command (`claude auth login`). It opens the normal sign-in in
+ * the browser. Launchpad only runs that command and then asks whether it worked: it never sees, copies or stores the
+ * sign-in. The same fixed command every time, and nothing from the browser goes into it.
+ */
+export async function signInClaude(o: {
+  binary: string | null;
+  check: () => Promise<ClaudeInfo>;
+  emit: (e: SetupEvent) => void;
+  signal?: AbortSignal;
+  exec?: LoginExec;
+}): Promise<void> {
+  const fail = (title: string, message: string, fix: string, canRetry: boolean) =>
+    o.emit({ type: 'failed', step: 'login', title, message, fix, canRetry, root: null, log: '' });
+  if (!o.binary) {
+    o.emit({ type: 'step', id: 'login', label: 'Signing in to Claude', state: 'failed' });
+    return fail('Claude Code is not installed', 'Launchpad could not find Claude Code on this computer.', 'Install Claude Code (the Claude Code extension in VS Code, or npm install -g @anthropic-ai/claude-code), then press Check again.', false);
+  }
+  o.emit({ type: 'step', id: 'login', label: 'Signing in to Claude', state: 'running' });
+  o.emit({ type: 'log', text: 'A browser window opens. Sign in there with your Claude account, then come back here.' });
+  const code = await (o.exec ?? loginExec)(o.binary, ['auth', 'login'], (text) => o.emit({ type: 'log', text }), o.signal);
+  if (o.signal?.aborted) return;
+  if (code !== 0) {
+    o.emit({ type: 'step', id: 'login', label: 'Signing in to Claude', state: 'failed' });
+    return fail('The sign-in did not finish', code === null ? 'Claude Code could not be started.' : 'Claude Code stopped before you were signed in.', 'Try again. If it keeps failing, open a terminal, run claude, and sign in there.', true);
+  }
+  o.emit({ type: 'step', id: 'login', label: 'Signing in to Claude', state: 'done' });
+  o.emit({ type: 'step', id: 'check', label: 'Checking the sign-in worked', state: 'running' });
+  const info = await o.check();
+  if (info.signedIn === false) {
+    o.emit({ type: 'step', id: 'check', label: 'Checking the sign-in worked', state: 'failed' });
+    return fail('Not signed in yet', 'Claude Code finished, but it still says it is not signed in.', 'Try again, and finish the sign-in in the browser window.', true);
+  }
+  o.emit({ type: 'step', id: 'check', label: 'Checking the sign-in worked', state: 'done' });
+  o.emit({ type: 'done', root: '', notes: [info.message], warnings: [] });
 }
 
 /** The environment Claude Code is started with. Any API key is removed, so it uses the developer's sign-in and never an API balance. */

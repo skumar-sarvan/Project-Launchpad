@@ -3,10 +3,11 @@ import { spawn } from 'node:child_process';
 import Anthropic from '@anthropic-ai/sdk';
 import { Agent } from './agent.ts';
 import { createApp } from './app.ts';
-import { AUTH_SKILL_DIR, HOST, PORT, SKILL_DIR, UI_DIST, USER_DIR, VERSION } from './config.ts';
+import { AUTH_SKILL_DIR, GRID_SKILL_DIR, HOST, PORT, SKILL_DIR, UI_DIST, USER_DIR, VERSION } from './config.ts';
 import { DevServers } from './devserver.ts';
 import { ClaudeCodeAgent, ClaudeCodePlanner, makeCodeGuide } from './claude-agent.ts';
-import { ClaudeCodeRunner, claudeInfo, findClaude, type ClaudeInfo } from './claudecode.ts';
+import type { SetupEvent } from './scaffold.ts';
+import { signInClaude, ClaudeCodeRunner, claudeInfo, findClaude, type ClaudeInfo } from './claudecode.ts';
 import { Guard } from './guard.ts';
 import { McpHub } from './mcp.ts';
 import { Knowledge } from './knowledge.ts';
@@ -33,7 +34,7 @@ export async function start(options: StartOptions = {}): Promise<{ url: string; 
   const createClient = (apiKey: string | undefined) => (apiKey ? new Anthropic({ apiKey }) : new Anthropic()) as unknown as ClientLike;
   const agent = new Agent({ knowledge, guard, settings, createClient });
   // Skills: CoreKit is built in. Others are taught, and kept in the developer's own folder.
-  const skills = new SkillStore({ bundledDirs: [SKILL_DIR, AUTH_SKILL_DIR], userDir: USER_DIR });
+  const skills = new SkillStore({ bundledDirs: [SKILL_DIR, AUTH_SKILL_DIR, GRID_SKILL_DIR], userDir: USER_DIR });
   const caller = new ModelCaller(createClient, settings);
   const planner = new Planner({ caller, skills });
   // The assistant through Claude Code: the developer's own sign-in, no API key. Its status is asked for at most every 20 seconds.
@@ -52,6 +53,7 @@ export async function start(options: StartOptions = {}): Promise<{ url: string; 
       cached = { at: Date.now(), info };
       return info;
     },
+    login: (emit: (e: SetupEvent) => void, signal: AbortSignal) => signInClaude({ binary: findClaude(), check: () => claude.status(true), emit, signal }),
   };
   const preview = new DevServers({ run: realRunner });
   const { app } = createApp({ settings, knowledge, guard, agent, skills, planner, caller, uiDist: UI_DIST, runner: realRunner, preview, claude });

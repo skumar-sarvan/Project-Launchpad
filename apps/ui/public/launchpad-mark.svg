@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Launchpad">
+  <defs>
+    <linearGradient id="bg" x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6d6df5"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <!-- flame -->
+  <path d="M28 43c0 5 1.8 9 4 11 2.2-2 4-6 4-11z" fill="url(#fl)"/>
+  <!-- fins -->
+  <path d="M24.5 33 15.5 45l9-2.2z" fill="#fff" opacity=".88"/>
+  <path d="M39.5 33l9 12-9-2.2z" fill="#fff" opacity=".88"/>
+  <!-- body -->
+  <path d="M32 8c7.6 6.2 10 16.4 8.2 35H23.8C22 24.400 24.400 14.200 32 8z" fill="#fff"/>
+  <circle cx="32" cy="25" r="4.2" fill="#6d6df5"/>
+  <circle cx="30.800" cy="23.800" r="1.300" fill="#fff" opacity=".7"/>
+  <!-- launch pad -->
+  <rect x="17" y="53.500" width="30" height="3.200" rx="1.600" fill="#fff" opacity=".9"/>
+</svg>

@@ -8,9 +8,46 @@ import type { RunResult, Runner } from './runner.ts';
 export const RECOMMENDED_ANGULAR = '22.3';
 const CORE_KIT_REGISTRY = 'https://pkgs.dev.azure.com/microknot/CoreKit/_packaging/CoreKit/npm/registry/';
 
+/**
+ * The CoreKit modules a new project can include. CK Controls is always installed (the others build on it). One line
+ * here adds a module to the checklist and to the install. Version ranges follow the Angular major, like the controls.
+ */
+export interface CkModule {
+  id: string;
+  package: string;
+  label: string;
+  description: string;
+  /** Always installed, and cannot be unticked. */
+  required: boolean;
+  /** Ticked when the developer has not chosen. */
+  default: boolean;
+  /** Something the developer should know before choosing it. */
+  note?: string;
+}
+
+export const CK_MODULES: CkModule[] = [
+  { id: 'controls', package: '@ck-core/ck-controls', label: 'CK Controls', description: 'Form fields, selects, date and time pickers, upload, dialogs, toasts and navigation.', required: true, default: true },
+  { id: 'auth', package: '@ck-core/ck-auth', label: 'CK Auth', description: 'Login, forgot password, account verification, sign-in services and route guards.', required: false, default: true },
+  {
+    id: 'grid',
+    package: '@ck-core/ck-grid',
+    label: 'CK Grid',
+    description: 'Data grids and tables.',
+    required: false,
+    default: false,
+    note: 'Needs AG Grid 36, which is installed with it. Launchpad has a guide for list pages built with it.',
+  },
+];
+
+/** The modules to install: the ones asked for, plus the required ones. Unknown names are refused. */
+export function chooseModules(ids: string[] | undefined): CkModule[] {
+  const wanted = new Set(ids ?? CK_MODULES.filter((m) => m.default).map((m) => m.id));
+  for (const id of wanted) if (!CK_MODULES.some((m) => m.id === id)) throw new SetupError(`"${id}" is not a CoreKit module Launchpad knows.`);
+  return CK_MODULES.filter((m) => m.required || wanted.has(m.id));
+}
+
 /** Packages the CK controls need next to them (from the wiki's "peer dependencies" table). */
 const CK_PACKAGES = [
-  '@ck-core/ck-auth@^22.0.1',
   '@ng-bootstrap/ng-bootstrap@^21.0.0',
   '@popperjs/core@^2.11.8',
   'bootstrap@^5.3.8',
@@ -71,6 +108,8 @@ export interface CreateOptions {
   subfolder: boolean;
   /** Which UI library to set up. CoreKit by default. */
   library?: LibraryChoice;
+  /** Which CoreKit modules to install (ids from CK_MODULES). CK Controls is always included. Default: the ticked-by-default ones. */
+  modules?: string[];
 }
 
 /**
@@ -120,9 +159,15 @@ function checkFeedAccess(runIn: (c: string, a: string[]) => Promise<RunResult>):
 }
 
 /** The packages for the CK controls: one install brings in Angular's own packages too, so everything is resolved together, once. */
-function ckPackages(angularMajor: number): string[] {
-  const ck = angularMajor === 22 ? '@ck-core/ck-controls@~22.3.0' : `@ck-core/ck-controls@^${angularMajor}.0.0`;
-  return [ck, ...CK_PACKAGES];
+export function ckPackages(angularMajor: number, ids?: string[]): string[] {
+  const chosen = chooseModules(ids);
+  const list: string[] = [];
+  for (const m of chosen) {
+    if (m.id === 'controls') list.push(angularMajor === 22 ? '@ck-core/ck-controls@~22.3.0' : `@ck-core/ck-controls@^${angularMajor}.0.0`);
+    else if (m.id === 'auth') list.push('@ck-core/ck-auth@^22.0.1');
+    else list.push(`${m.package}@^${angularMajor}.0.0`);
+  }
+  return [...list, ...CK_PACKAGES];
 }
 
 /**
@@ -180,6 +225,7 @@ export async function createProject(
     const runIn = (command: string, args: string[]) => deps.run(command, args, { cwd: target, onLog: log, signal });
 
     const library: LibraryChoice = options.library ?? { kind: 'corekit' };
+    if (library.kind === 'corekit') chooseModules(options.modules); // refuse an unknown module before anything is made
     if (library.kind === 'package' && !PACKAGE_NAME.test(library.package)) throw new SetupError(`"${library.package}" is not a valid package name.`);
 
     // 1. CoreKit access, first (only when the project uses CoreKit)
@@ -199,7 +245,7 @@ export async function createProject(
     // 3. Angular and the library, installed together
     emit({ type: 'step', id: 'install', label: STEP_LABELS.install, state: 'running' });
     if (library.kind === 'corekit') ensureScopeRegistry(target);
-    const extra = library.kind === 'corekit' ? ckPackages(major) : library.kind === 'package' ? [library.version ? `${library.package}@${library.version}` : library.package] : [];
+    const extra = library.kind === 'corekit' ? ckPackages(major, options.modules) : library.kind === 'package' ? [library.version ? `${library.package}@${library.version}` : library.package] : [];
     const installed = await installAll(runIn, log, extra);
     if (installed.code !== 0) return fail('install', explainInstallAll(installed.output), installed.output, true, target, emit);
     emit({ type: 'step', id: 'install', label: STEP_LABELS.install, state: 'done' });
@@ -332,6 +378,14 @@ export function explainBuild(output: string): { title: string; message: string; 
 }
 
 function explainInstallAll(output: string): { title: string; message: string; fix: string; needsLogin?: boolean } {
+  const missing = /E404[^\n]*'?(@ck-core\/ck-[a-z-]+)/.exec(output) ?? /No matching version found for (@ck-core\/ck-[a-z-]+)/.exec(output);
+  if (missing && !/ck-controls/.test(missing[1])) {
+    return {
+      title: `${missing[1]} could not be found for this Angular version`,
+      message: 'The CoreKit feed has no version of this module that matches the Angular version you chose.',
+      fix: `Create the project again without that module, or choose the Angular version it supports. You can add ${missing[1]} later by hand.`,
+    };
+  }
   const ck = explainCk(output);
   return ck.needsLogin || /Could not reach/.test(ck.title) ? ck : explainInstall(output);
 }

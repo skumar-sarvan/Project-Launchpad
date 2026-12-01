@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "ck-grid",
+  "name": "CoreKit grid (ck-grid)",
+  "description": "Data grids for CoreKit apps: the grid and the list-page grid, paging, column builders, row actions, status badges and loading and empty states. Built into Launchpad.",
+  "bundled": true,
+  "library": {
+    "package": "@ck-core/ck-grid",
+    "version": "22.3.5"
+  },
+  "detect": [
+    "@ck-core/ck-grid"
+  ],
+  "strict": false,
+  "source": {
+    "type": "bundled",
+    "label": "@ck-core/ck-grid 22.3.5, read from its typings, and how a list page is built with it"
+  },
+  "stats": {
+    "components": 11,
+    "directives": 3,
+    "pipes": 0,
+    "services": 3,
+    "docs": 1
+  },
+  "selectorPrefixes": [],
+  "aiGuide": false,
+  "layout": {
+    "inventory": "inventory.json",
+    "docs": [
+      "reference/components",
+      "reference/docs"
+    ],
+    "guide": "guide.md"
+  }
+}

@@ -46,7 +46,8 @@ export class HistoryError extends Error {}
 /** Change ids are made by Launchpad (a time and six hex digits). Anything else is refused before it is used in a path. */
 export const HISTORY_ID = /^[0-9A-Za-z-]{10,60}$/;
 
-const hash = (text: string) => crypto.createHash('sha256').update(text).digest('hex');
+/** Hashes the bytes, so a text file and a picture are checked the same way. Text hashes the same as before. */
+const hash = (data: string | Buffer) => crypto.createHash('sha256').update(data).digest('hex');
 
 /** Launchpad's own folder inside a project. It is git-ignored, and deleting it removes every trace. */
 export function lpDir(root: string): string {
@@ -61,7 +62,11 @@ export function lpDir(root: string): string {
  * Writes approved files. Before each write the old file is copied to .launchpad/backups, and the change is
  * recorded in .launchpad/history. Content comes from the server's own copy of the proposal, never from the browser.
  */
-export function applyFiles(root: string, files: { path: string; content: string }[], meta: { request: string; summary: string }): ApplyResult {
+export function applyFiles(
+  root: string,
+  files: { path: string; content: string; /** "base64" for a picture. Text by default. */ encoding?: 'utf8' | 'base64' }[],
+  meta: { request: string; summary: string },
+): ApplyResult {
   const dir = lpDir(root);
   // Each change is strictly later than the one before it, even within the same millisecond, so the order is always clear.
   const latest = listHistory(root)[0]?.time;
@@ -94,13 +99,14 @@ export function applyFiles(root: string, files: { path: string; content: string 
       fs.mkdirSync(path.dirname(backup), { recursive: true });
       fs.copyFileSync(abs, backup);
     }
+    const data = f.encoding === 'base64' ? Buffer.from(f.content, 'base64') : Buffer.from(f.content, 'utf8');
     fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, f.content, 'utf8');
+    fs.writeFileSync(abs, data);
     // Kept so the change can be put back (redo) after it has been undone.
     const kept = path.join(dir, 'applied', id, rel);
     fs.mkdirSync(path.dirname(kept), { recursive: true });
-    fs.writeFileSync(kept, f.content, 'utf8');
-    written.push({ path: rel, action: existed ? 'update' : 'create', writtenHash: hash(f.content) });
+    fs.writeFileSync(kept, data);
+    written.push({ path: rel, action: existed ? 'update' : 'create', writtenHash: hash(data) });
   }
 
   if (written.length) {
@@ -149,7 +155,7 @@ export function undoChange(root: string, id?: string): UndoResult | null {
   const result: UndoResult = { id: entry.id, summary: entry.summary, restored: [], deleted: [], skipped: [] };
   for (const f of entry.files) {
     const abs = resolveInside(root, f.path);
-    const current = fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : null;
+    const current = fs.existsSync(abs) ? fs.readFileSync(abs) : null;
     if (current !== null && hash(current) !== f.writtenHash) {
       result.skipped.push({ path: f.path, reason: 'Changed since Launchpad wrote it, so it was left as it is.' });
       continue;
@@ -194,7 +200,7 @@ export function redoChange(root: string, id?: string): RedoResult | null {
   if (!entry.undoneAt) throw new HistoryError('That change is already in place.');
 
   const dir = lpDir(root);
-  const plan: { rel: string; abs: string; content: string }[] = [];
+  const plan: { rel: string; abs: string; content: Buffer }[] = [];
   const skipped: RedoResult['skipped'] = [];
   for (const f of entry.files) {
     const abs = resolveInside(root, f.path);
@@ -208,21 +214,21 @@ export function redoChange(root: string, id?: string): RedoResult | null {
       skipped.push({ path: f.path, reason: 'This change was made before Launchpad kept a copy, so it cannot be redone.' });
       continue;
     }
-    const current = fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : null;
+    const current = fs.existsSync(abs) ? fs.readFileSync(abs) : null;
     let same: boolean;
     if (f.action === 'create') {
       same = current === null; // the undo removed it
     } else {
       const backup = path.join(dir, 'backups', entry.id, f.path);
-      same = current !== null && fs.existsSync(backup) && hash(current) === hash(fs.readFileSync(backup, 'utf8')); // the undo put the old file back
+      same = current !== null && fs.existsSync(backup) && hash(current) === hash(fs.readFileSync(backup)); // the undo put the old file back
     }
-    if (same) plan.push({ rel: f.path, abs, content: fs.readFileSync(kept, 'utf8') });
+    if (same) plan.push({ rel: f.path, abs, content: fs.readFileSync(kept) });
     else skipped.push({ path: f.path, reason: 'This file is not as the undo left it, so nothing was redone.' });
   }
   if (skipped.length) return { id: entry.id, summary: entry.summary, written: [], skipped };
   for (const p of plan) {
     fs.mkdirSync(path.dirname(p.abs), { recursive: true });
-    fs.writeFileSync(p.abs, p.content, 'utf8');
+    fs.writeFileSync(p.abs, p.content);
   }
   const { undoneAt: _undone, ...rest } = entry;
   writeEntry(root, rest);
