@@ -18,6 +18,8 @@ Found by creating a project and using every screen in a browser.
 - **Fixed:** auth and grid no longer appear as separate choices under "UI library" on the new-project screen.
 - **Fixed:** the assistant no longer says whether files have been written (the screen shows it), the preview's sign-in hint shows only for projects with ck-auth, the "made a style guide" notice is hidden for projects with no pages, and the diff action bar covers the strip below it.
 - **Changed:** Settings shows Claude Code's version and sign-in. The ck-auth skill is checked against 22.0.1 and gains three inputs.
+- **Fixed:** a new CoreKit project shipped Angular's sample heading test, which failed once the sample page was replaced. It is now removed with the sample page.
+- **Checked by running 22.3.4:** six catalogue items settled (toggle fires once, `(ckClick)` not `(click)` on a disabled button, `ck-input` mask gives the masked form value, `[type]` cannot change after render, label and placeholder both show on the dropdown, typeahead shows a passed placeholder).
 - **Known:** `ck-radio` ships with an empty stylesheet, so a page that uses it needs its own rule (recorded in the catalogue).
 
 ### New interface, built from scratch (not released) - 2026-12-01

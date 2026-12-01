@@ -262,7 +262,7 @@ Public website, placeholder-only field:
 - **Unsure:**
   - MISMATCH: wiki/source say `error-text` is not rendered; the website treats it as the visible error text (usage record, `ck-input` Usage 1 and 3). Source and wiki agree; the website's assumption is wrong.
   - UNSURE: whether 22.3.2 (website) already used `CkManagedValidators`. In older builds `AddValidator` called `setValidators` and replaced TypeScript validators.
-  - UNSURE: `[type]="ckInputType(field)"` (dynamic type, website CMS form) works only if the value is set before `ngOnInit`.
+  - Checked by running the real control (22.3.4, in a test, 2026-12-01): changing `[type]` after the control has rendered does not change the input (it stayed `text` after being set to `password`). Set the type before the control first renders, or recreate the control.
 
 ---
 
@@ -872,7 +872,7 @@ searchCompanies = (text$: Observable<string>) =>
   - The value written to the form is the typed text, or `prefixCode + value` when a prefix is used. Not an id.
 - **Gotchas seen in practice:** None in our projects (unused). Source: the typeahead branch of the template hard-codes a second `placeholder="Search by Company Name or ABN"` attribute next to `[placeholder]="_placeholder"`.
 - **Unsure:**
-  - UNSURE: which placeholder wins (hard-coded text or `[placeholder]`). Treat the default text as possible and always pass `placeholder`.
+  - Checked by running the real control (22.3.4, in a test, 2026-12-01): when `placeholder` is passed, the input shows it. Pass one anyway so the hard-coded default text never appears.
   - UNSURE: the spinner is bound to `searching`, but the class only defines a setter (no getter), so the spinner appears to stay hidden. Not confirmed at runtime.
   - UNSURE: wiki page for this control is auto-generated boilerplate with no input table.
 
@@ -1005,7 +1005,7 @@ Template-driven with a custom row template: `[ngModel]="n.templateId" (ngModelCh
   - `[ngModelOptions]="{ standalone: true }"` is needed when an `ngModel` select sits inside a `[formGroup]`.
 - **Unsure:**
   - MISMATCH: usage (admin) treats `(itemChanged)` as a selection event. Source and wiki say it is declared but never emitted by the template. Source is right.
-  - UNSURE: `label` and `placeholder` both write the same internal placeholder. If `placeholder` appears before `label` in the template, the label may overwrite it (input order not confirmed at runtime). Admin writes label first, then placeholder.
+  - Checked by running the real control (22.3.4, in a test, 2026-12-01): with both `label` and `placeholder` set (label first), both are shown and neither overwrites the other. With `placeholder` only, it is shown.
   - Resolved: `hint` exists in the installed 22.3.3 typings as well as in 22.3.4 (admin passes `[hint]`).
 
 ---
@@ -1296,7 +1296,7 @@ Image gallery: `[multiple]="true" [maxSizeMB]="1" [compressImages]="true" [galle
   - The admin app uses its own `appNumericOnly` directive with `maxlength="13"` instead.
 - **Gotchas seen in practice:** None in our projects (unused).
 - **Unsure:**
-  - UNSURE: whether the form value receives the masked or unmasked text when used on `ck-input` (depends on listener order on the same `<input>`). The wiki says the form value is not masked.
+  - Checked by running the real control (22.3.4, in a test, 2026-12-01): with `mask="00 000 000 000"` on `ck-input`, typing `12345678901` gives the text and the form value `12 345 678 901`. The form value IS the masked text, so the wiki's statement that it is not masked is wrong for this version. Strip the spaces in code if the API wants digits only.
   - UNSURE: using the directive on its own `<input>` outside `ck-input` is possible (it is exported) but is not documented or used anywhere in our projects.
 
 ---
@@ -1693,7 +1693,7 @@ The public website does not use `ck-button` (it uses native buttons). The day pi
   - `*ngIf` on `<ck-button>` appears 4 times next to the `@if` syntax used elsewhere.
 - **Unsure:**
   - MISMATCH: Admin uses `variant`, `size` and `title` on `ck-button` 130+ times; neither the source (`origin/dev`) nor the wiki lists these inputs. Treat them as no-ops unless the project defines CSS for them. Do not generate them for a new project.
-  - UNSURE: Whether `(click)` on `<ck-button>` fires while disabled in 22.3.3. In 22.3.4 the host has `pointer-events: none` for that case.
+  - Checked by running the real control (22.3.4, in a test, 2026-12-01): `(ckClick)` does not fire while the button is disabled. A native `(click)` listener on the `<ck-button>` host can still receive a click dispatched by script, so always listen to `(ckClick)`.
 
 ---
 
@@ -2770,15 +2770,16 @@ Real library selectors now confirmed in 22.3.4 SRC (earlier drafts could not ver
 
 ---
 
+---
+
 # Everything flagged unsure or mismatched
 
-29 items marked UNSURE and 4 marked MISMATCH, collected from the entries above so they can be reviewed in one place. Each one is also in its entry. Items that could be settled by reading the source or an installed package were resolved and removed. Resolve the rest when you can run the library or ask the maintainers, then remove the flag.
+24 items marked UNSURE and 4 marked MISMATCH, collected from the entries above so they can be reviewed in one place. Each one is also in its entry. Items that could be settled by reading the source, an installed package, or running the control were resolved and the flag removed. Resolve the rest when you can ask the maintainers, then remove the flag.
 
 ### ck-input: Single-line input
 
 - MISMATCH: wiki/source say `error-text` is not rendered; the website treats it as the visible error text (usage record, `ck-input` Usage 1 and 3). Source and wiki agree; the website's assumption is wrong.
 - UNSURE: whether 22.3.2 (website) already used `CkManagedValidators`. In older builds `AddValidator` called `setValidators` and replaced TypeScript validators.
-- UNSURE: `[type]="ckInputType(field)"` (dynamic type, website CMS form) works only if the value is set before `ngOnInit`.
 
 ### ck-textarea: Multi-line text
 
@@ -2802,14 +2803,12 @@ Real library selectors now confirmed in 22.3.4 SRC (earlier drafts could not ver
 
 ### ck-typehead: Typeahead with optional prefix
 
-- UNSURE: which placeholder wins (hard-coded text or `[placeholder]`). Treat the default text as possible and always pass `placeholder`.
 - UNSURE: the spinner is bound to `searching`, but the class only defines a setter (no getter), so the spinner appears to stay hidden. Not confirmed at runtime.
 - UNSURE: wiki page for this control is auto-generated boilerplate with no input table.
 
 ### ck-multi-select-2: Dropdown (single or multiple)
 
 - MISMATCH: usage (admin) treats `(itemChanged)` as a selection event. Source and wiki say it is declared but never emitted by the template. Source is right.
-- UNSURE: `label` and `placeholder` both write the same internal placeholder. If `placeholder` appears before `label` in the template, the label may overwrite it (input order not confirmed at runtime). Admin writes label first, then placeholder.
 
 ### ck-tree-select: Tree dropdown
 
@@ -2829,7 +2828,6 @@ Real library selectors now confirmed in 22.3.4 SRC (earlier drafts could not ver
 
 ### [appInputMask]: Digit mask directive
 
-- UNSURE: whether the form value receives the masked or unmasked text when used on `ck-input` (depends on listener order on the same `<input>`). The wiki says the form value is not masked.
 - UNSURE: using the directive on its own `<input>` outside `ck-input` is possible (it is exported) but is not documented or used anywhere in our projects.
 
 ### ck-date: Single date field
@@ -2856,16 +2854,6 @@ Real library selectors now confirmed in 22.3.4 SRC (earlier drafts could not ver
 ### ck-button: Button
 
 - MISMATCH: Admin uses `variant`, `size` and `title` on `ck-button` 130+ times; neither the source (`origin/dev`) nor the wiki lists these inputs. Treat them as no-ops unless the project defines CSS for them. Do not generate them for a new project.
-- UNSURE: Whether `(click)` on `<ck-button>` fires while disabled in 22.3.3. In 22.3.4 the host has `pointer-events: none` for that case.
-
-### ck-error: Validation message
-
-
-### ck-hint: Help text under a field
-
-
-### ck-info-tooltip: Info icon with tooltip
-
 
 ### ck-dialog: Alert dialog (info, success, warning, error)
 

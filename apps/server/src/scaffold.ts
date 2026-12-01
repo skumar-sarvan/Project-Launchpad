@@ -683,6 +683,15 @@ export function wireCk(root: string, info: { isNew: boolean; name: string }): { 
   if (html !== null && PLACEHOLDER_TEMPLATE.test(html)) {
     write('src/app/app.html', '<ck-toasts></ck-toasts>\n<router-outlet />\n');
     notes.push('Replaced the sample page in src/app/app.html with the toast messages and the page outlet');
+    // Angular's own sample test looks for the sample heading, so it would fail once the sample page is gone.
+    const spec = read('src/app/app.spec.ts');
+    if (spec !== null && /should render title/.test(spec) && /Hello, /.test(spec)) {
+      const fixed = spec.replace(/(\r?\n)  it\('should render title', \(\) => \{[\s\S]*?\r?\n  \}\);(\r?\n)/, '$2');
+      if (fixed !== spec) {
+        write('src/app/app.spec.ts', fixed);
+        notes.push('Removed the sample heading test from src/app/app.spec.ts, because the sample page is gone');
+      }
+    }
   } else if (html !== null && !html.includes('<ck-toasts')) {
     warnings.push('Add <ck-toasts></ck-toasts> once to src/app/app.html so messages can show.');
   }

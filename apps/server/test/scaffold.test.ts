@@ -469,6 +469,28 @@ describe('the sample page Angular makes', () => {
     assert.ok(!(last(events) as any).warnings.some((w: string) => w.includes('<ck-toasts>')), 'so there is nothing to warn about');
   });
 
+  it("drops Angular's sample heading test with the sample page, and leaves other tests alone", async () => {
+    const sampleSpec = [
+      "describe('App', () => {",
+      "  it('should create the app', () => {",
+      '    expect(1).toBe(1);',
+      '  });',
+      '',
+      "  it('should render title', () => {",
+      "    expect(document.querySelector('h1')?.textContent).toContain('Hello, demo');",
+      '  });',
+      '});',
+      '',
+    ].join('\r\n');
+    const root = tempDir();
+    copyAngularFixture(root);
+    fs.writeFileSync(path.join(root, 'src/app/app.spec.ts'), sampleSpec);
+    await collect((emit) => setupCk(root, { run: fakeRunner().run }, emit));
+    const after = read(root, 'src/app/app.spec.ts');
+    assert.ok(!after.includes('should render title'));
+    assert.ok(after.includes('should create the app'));
+  });
+
   it('is only replaced while it is still the sample', async () => {
     assert.match(sample, /is only a placeholder/);
     const root = tempDir();
