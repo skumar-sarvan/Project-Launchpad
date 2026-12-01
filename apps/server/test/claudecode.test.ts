@@ -288,6 +288,15 @@ describe('the assistant through Claude Code, end to end with a stand-in for the 
     }
   });
 
+  it('shows one set of questions even when the assistant asks twice in a turn', async () => {
+    const id = await open();
+    const first = await events(await post(`/api/sessions/${id}/messages`, { text: 'ASK-TWICE' }));
+    assert.equal(first.filter((e) => e.type === 'ask').length, 1);
+    const plan = await (await post('/api/plans')).json();
+    const reply = await events(await post(`/api/plans/${plan.sessionId}/messages`, { text: 'ASK-TWICE' }));
+    assert.equal(reply.filter((e) => e.type === 'ask').length, 1);
+  });
+
   it('plans a new project through Claude Code, with the list of libraries from Launchpad', async () => {
     const { sessionId } = await (await post('/api/plans')).json();
     const reply = await events(await post(`/api/plans/${sessionId}/messages`, { text: 'PLAN-ME' }));

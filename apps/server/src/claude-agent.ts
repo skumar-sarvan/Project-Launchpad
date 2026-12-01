@@ -51,6 +51,8 @@ export class ClaudeCodeAgent {
   }
 
   private tools(session: Session, emit: (e: AgentEvent) => void): TurnTool[] {
+    // One card per turn: if the model calls an interactive tool a second time, the developer must not see it twice.
+    let surfacedThisTurn = false;
     return toolDefinitions().map((def) => ({
       name: def.name,
       description: def.description ?? '',
@@ -59,9 +61,11 @@ export class ClaudeCodeAgent {
         const tu = fakeToolUse(def.name, input);
         const server = this.agent.runServerTool(session, tu, emit);
         if (server) return { text: textOf(server.content), isError: server.is_error === true };
+        if (surfacedThisTurn) return 'surfaced' as const;
         const outcome = this.agent.handleInteractive(session, tu, emit);
         if (outcome.result) return { text: textOf(outcome.result.content), isError: outcome.result.is_error === true };
         // shown to the developer: remember it, so their answer is matched to it
+        surfacedThisTurn = true;
         session.pending = { toolUseId: tu.id, tool: def.name, earlyResults: [] };
         return 'surfaced' as const;
       },
@@ -131,6 +135,8 @@ export class ClaudeCodePlanner {
   }
 
   private tools(session: Session, emit: (e: PlannerEvent) => void): TurnTool[] {
+    // One card per turn: if the model calls an interactive tool a second time, the developer must not see it twice.
+    let surfacedThisTurn = false;
     return plannerTools().map((def) => ({
       name: def.name,
       description: def.description ?? '',
@@ -140,9 +146,11 @@ export class ClaudeCodePlanner {
           emit({ type: 'status', message: 'Checking which libraries Launchpad knows' });
           return { text: this.planner.describeSkills() };
         }
+        if (surfacedThisTurn) return 'surfaced' as const;
         const tu = fakeToolUse(def.name, input);
         const result = this.planner.handleInteractive(tu, emit);
         if (result) return { text: textOf(result.content), isError: result.is_error === true };
+        surfacedThisTurn = true;
         session.pending = { toolUseId: tu.id, tool: def.name, earlyResults: [] };
         return 'surfaced' as const;
       },

@@ -49,6 +49,13 @@ if (prompt.includes('LIST-TOOLS')) {
   const r = await call('ask_questions', { questions: [{ id: 'Q1', question: 'Which one?', options: ['A', 'B'], default: 'A' }] });
   say(r.content[0].text);
   done();
+} else if (prompt.includes('ASK-TWICE')) {
+  // A model that asks the same thing twice in one turn.
+  const q = { questions: [{ id: 'Q1', question: 'Which one?', options: ['A', 'B'], default: 'A' }] };
+  await call('ask_questions', q);
+  const r = await call('ask_questions', q);
+  say(r.content[0].text);
+  done();
 } else if (prompt.includes('PROPOSE')) {
   // The first attempt has a raw <input>, which the checks refuse. A real assistant would fix it, so this one does.
   let r = await call('propose_files', { summary: 'A page', files: [{ path: 'src/app/a/a.component.html', content: '<input>' }], previewRoute: '/a' });
