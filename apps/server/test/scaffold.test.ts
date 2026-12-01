@@ -5,6 +5,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { inspectProject, suggestProjectName } from '../src/project.ts';
 import {
+  ckPackages,
   createProject,
   explainBuild,
   explainCk,
@@ -475,5 +476,16 @@ describe('the sample page Angular makes', () => {
     fs.writeFileSync(path.join(root, 'src/app/app.html'), '<header>Mine</header>\n<router-outlet />\n');
     await collect((emit) => repairProject(root, { run: fakeRunner().run }, emit));
     assert.equal(read(root, 'src/app/app.html'), '<header>Mine</header>\n<router-outlet />\n');
+  });
+});
+
+describe('CK Grid packages', () => {
+  it('installs AG Grid with the grid, pinned to the 22.3 line', () => {
+    const list = ckPackages(22, ['controls', 'grid']);
+    assert.ok(list.includes('@ck-core/ck-grid@~22.3.0'));
+    assert.ok(list.includes('ag-grid-community@^36.3.0') && list.includes('ag-grid-angular@^36.3.0'));
+  });
+  it('does not add AG Grid when the grid is not chosen', () => {
+    assert.equal(ckPackages(22, ['controls']).some((p) => p.startsWith('ag-grid')), false);
   });
 });

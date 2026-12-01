@@ -165,7 +165,10 @@ export function ckPackages(angularMajor: number, ids?: string[]): string[] {
   for (const m of chosen) {
     if (m.id === 'controls') list.push(angularMajor === 22 ? '@ck-core/ck-controls@~22.3.0' : `@ck-core/ck-controls@^${angularMajor}.0.0`);
     else if (m.id === 'auth') list.push('@ck-core/ck-auth@^22.0.1');
-    else list.push(`${m.package}@^${angularMajor}.0.0`);
+    else if (m.id === 'grid') {
+      // The grid asks for AG Grid as a peer, and npm does not install peers when it has to fall back to --legacy-peer-deps.
+      list.push(angularMajor === 22 ? '@ck-core/ck-grid@~22.3.0' : `${m.package}@^${angularMajor}.0.0`, 'ag-grid-community@^36.3.0', 'ag-grid-angular@^36.3.0');
+    } else list.push(`${m.package}@^${angularMajor}.0.0`);
   }
   return [...list, ...CK_PACKAGES];
 }
