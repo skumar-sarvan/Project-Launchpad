@@ -10,6 +10,7 @@
     "setup": "npm install --prefix apps/server && npm install --prefix apps/ui",
     "build": "npm run build --prefix apps/ui",
     "start": "node bin/launchpad.mjs",
+    "launch": "node bin/run.mjs",
     "typecheck": "npm run typecheck --prefix apps/server",
     "test": "npm test --prefix apps/server && npm test --prefix apps/ui -- --watch=false",
     "dev": "node --watch bin/launchpad.mjs --no-open"

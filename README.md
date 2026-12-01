@@ -10,6 +10,8 @@ It runs on your own computer. It is a tool next to a project, never part of it.
 
 You need Node 22.18 or newer (Node 24 is fine), npm and git. Full steps for a new computer, including Claude Code and the CoreKit feed, are in [docs/SETUP.md](docs/SETUP.md).
 
+The simple way: double-click `launchpad.cmd` (Windows), run `./launchpad.sh` (Mac and Linux), or run `npm run launch`. It installs and builds only when needed, then starts Launchpad. Or step by step:
+
 ```
 npm run setup      # installs the server and the UI (once)
 npm run build      # builds the UI (once, and after UI changes)

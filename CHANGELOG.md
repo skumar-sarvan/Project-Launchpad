@@ -20,6 +20,7 @@ Found by creating a project and using every screen in a browser.
 - **Changed:** Settings shows Claude Code's version and sign-in. The ck-auth skill is checked against 22.0.1 and gains three inputs.
 - **Fixed:** a new CoreKit project shipped Angular's sample heading test, which failed once the sample page was replaced. It is now removed with the sample page.
 - **Checked by running 22.3.4:** six catalogue items settled (toggle fires once, `(ckClick)` not `(click)` on a disabled button, `ck-input` mask gives the masked form value, `[type]` cannot change after render, label and placeholder both show on the dropdown, typeahead shows a passed placeholder).
+- **Added:** a one-step launcher (`launchpad.cmd`, `launchpad.sh`, `npm run launch`, all running `bin/run.mjs`) that installs and builds only when needed, then starts Launchpad.
 - **Known:** `ck-radio` ships with an empty stylesheet, so a page that uses it needs its own rule (recorded in the catalogue).
 
 ### New interface, built from scratch (not released) - 2026-12-01

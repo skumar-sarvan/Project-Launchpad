@@ -17,6 +17,10 @@ VS Code is optional. If you use it, the Claude Code extension already includes C
 
 ## Get it running
 
+The simple way: **double-click `launchpad.cmd`** (Windows), or run `./launchpad.sh` (Mac and Linux), or `npm run launch`. The first time it installs the packages and builds the screens, and after that it only rebuilds when the screens have changed. It then starts Launchpad and opens it in the browser. You can add `--port 4800` or `--no-open` to any of them.
+
+The step-by-step way, if you want to see each stage:
+
 ```
 git clone https://github.com/skumar-sarvan/Project-Launchpad.git
 cd Project-Launchpad
