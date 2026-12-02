@@ -15,6 +15,8 @@ Paste, drop or attach a screenshot or mock-up in the assistant chat, and the ass
 - **Added:** up to 4 pictures per message (PNG, JPEG, GIF, WebP, 4 MB each). Paste into the box, drag onto it, or use **Attach picture**. A thumbnail with a remove button shows before sending, and the picture stays visible in the conversation.
 - **Added:** `apps/server/src/images.ts`. The type comes from the picture's first bytes, never from what the browser says. SVG is refused. Wrong type, too big, too many or bad base64 is refused with a plain reason. Pictures with no words get the sentence "Please look at the attached picture."
 - **Changed:** a message with pictures goes to Claude Code as one structured message (`--input-format stream-json`), so the picture is never written to disk and Claude Code still has no tools of its own. Messages without pictures are sent exactly as before. API level is now 11.
+- **Added:** the same picture support on the Pages screen's "Describe a new page" box. The pictures go with the first message.
+- **Fixed:** the first message of a conversation (the one that opens the assistant from the Pages screen) disappeared from the chat as soon as the assistant opened, because the "new project, new conversation" reset ran just after it. The reset now runs first.
 - **Limits:** pictures need the assistant to run through Claude Code (the attach button is hidden otherwise). The new-project planner accepts pictures on the server, but its screen does not offer them yet.
 
 ### Tester pass and fixes (not released) - 2026-12-01

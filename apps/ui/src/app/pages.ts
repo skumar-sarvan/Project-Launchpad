@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Attachments } from './core/attachments';
 import { Icon } from './icon';
 import { EXAMPLES, Store, canPreview } from './store';
 
@@ -9,6 +10,42 @@ import { EXAMPLES, Store, canPreview } from './store';
   imports: [FormsModule, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    .field.drop {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .pics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pic {
+      position: relative;
+    }
+    .pic img {
+      display: block;
+      width: 72px;
+      height: 72px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    .pic button {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--panel);
+      color: var(--ink);
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+    }
     .head {
       display: flex;
       align-items: center;
@@ -71,10 +108,22 @@ import { EXAMPLES, Store, canPreview } from './store';
           </div>
         }
 
-        <form class="field" (ngSubmit)="create()">
+        @if (pics.count()) {
+          <div class="pics">
+            @for (p of pics.items(); track p.id) {
+              <div class="pic"><img [src]="p.url" [alt]="p.name" /><button type="button" [attr.aria-label]="'Remove ' + p.name" (click)="pics.remove(p.id)">×</button></div>
+            }
+          </div>
+        }
+        @if (pics.problem()) { <div class="notice bad" role="alert" style="margin-bottom: 8px">{{ pics.problem() }}</div> }
+        <form class="field" [class.drop]="dragging()" (ngSubmit)="create()" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
           <label class="sr" for="newpage">Describe a new page</label>
-          <input id="newpage" name="newpage" autocomplete="off" [disabled]="!store.ready()" placeholder="Describe a new page, e.g. a contact form with name, email and message…" [ngModel]="text()" (ngModelChange)="text.set($event)" />
-          <button type="submit" class="btn pri" [disabled]="!store.ready() || !text().trim()">Create</button>
+          <input id="newpage" name="newpage" autocomplete="off" [disabled]="!store.ready()" placeholder="Describe a new page, e.g. a contact form with name, email and message…" [ngModel]="text()" (ngModelChange)="text.set($event)" (paste)="onPaste($event)" />
+          @if (canAttach()) {
+            <button type="button" class="btn" title="Attach a picture. You can also paste or drop one here." [disabled]="!store.ready() || pics.full()" (click)="fileInput.click()">Attach picture</button>
+            <input #fileInput type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden (change)="onPicked($event)" />
+          }
+          <button type="submit" class="btn pri" [disabled]="!store.ready() || (!text().trim() && !pics.count())">Create</button>
         </form>
         <div class="chips" style="margin-top: 10px">
           @for (e of examples; track e) {
@@ -165,10 +214,48 @@ export class Pages {
   protected readonly shown = computed(() => this.filtered().slice(0, this.limit()));
   protected readonly more = computed(() => Math.max(0, this.filtered().length - this.limit()));
 
+  protected readonly pics = new Attachments();
+  protected readonly dragging = signal(false);
+  /** Pictures can only go to the assistant when it runs through Claude Code. */
+  protected readonly canAttach = computed(() => this.store.settings()?.assistant.kind === 'claude-code');
+
   protected create(): void {
-    const t = this.text().trim();
-    if (!t) return;
+    const typed = this.text().trim();
+    const images = this.pics.payload();
+    if (!typed && !images.length) return;
+    const shots = this.pics.urls();
     this.text.set('');
-    this.store.newPage(t);
+    this.pics.clear();
+    this.store.newPage(typed || 'Please build the page shown in the attached picture.', { images, shots });
+  }
+
+  /** A picture pasted into the box (a screenshot, or a copied image) is attached. Pasted words go in as usual. */
+  protected async onPaste(event: ClipboardEvent): Promise<void> {
+    if (!this.canAttach()) return;
+    const files = Array.from(event.clipboardData?.files ?? []);
+    if (!files.some((f) => f.type.startsWith('image/'))) return;
+    event.preventDefault();
+    await this.pics.addFrom(files);
+  }
+
+  protected onDragOver(event: DragEvent): void {
+    if (!this.canAttach() || !Array.from(event.dataTransfer?.types ?? []).includes('Files')) return;
+    event.preventDefault();
+    this.dragging.set(true);
+  }
+
+  protected async onDrop(event: DragEvent): Promise<void> {
+    this.dragging.set(false);
+    if (!this.canAttach()) return;
+    const files = event.dataTransfer?.files;
+    if (!files?.length) return;
+    event.preventDefault();
+    await this.pics.addFrom(files);
+  }
+
+  protected async onPicked(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    await this.pics.addFrom(input.files);
+    input.value = '';
   }
 }

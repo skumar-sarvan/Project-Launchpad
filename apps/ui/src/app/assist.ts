@@ -716,6 +716,14 @@ export class Assist implements OnDestroy {
   });
 
   constructor() {
+    // A different project means a new conversation. This comes first, so it never wipes the request below.
+    effect(() => {
+      this.store.sessionId();
+      untracked(() => {
+        this.items.set([]);
+        this.history.set([]);
+      });
+    });
     // The request that opened this screen is sent once.
     effect(() => {
       const first = this.store.firstRequest();
@@ -725,8 +733,8 @@ export class Assist implements OnDestroy {
           this.store.firstRequest.set(null);
           this.items.set([]);
           this.progress.set([]);
-          this.push({ kind: 'user', text: first.label ?? first.text });
-          void this.run({ text: first.text, quick: !this.askFirst() });
+          this.push({ kind: 'user', text: first.label ?? first.text, ...(first.shots?.length ? { images: first.shots } : {}) });
+          void this.run({ text: first.text, quick: !this.askFirst(), ...(first.images?.length ? { images: first.images } : {}) });
         });
       }
     });
@@ -752,14 +760,6 @@ export class Assist implements OnDestroy {
     });
     // Tell the rest of the app while a request is running, so nothing can lead away from it by accident.
     effect(() => this.store.working.set(this.busy()));
-    // A different project means a new conversation.
-    effect(() => {
-      this.store.sessionId();
-      untracked(() => {
-        this.items.set([]);
-        this.history.set([]);
-      });
-    });
   }
 
   /** A refresh or a closed tab while the assistant is working would lose the request, so the browser asks first. */

@@ -113,7 +113,7 @@ export class Store {
   /** The page being changed. Null means a new page. */
   readonly target = signal<PageInfo | null>(null);
   /** A request waiting for the assistant screen to send it (set when a page is started from the Pages screen). */
-  readonly firstRequest = signal<{ text: string; label?: string; pageId?: string } | null>(null);
+  readonly firstRequest = signal<{ text: string; label?: string; pageId?: string; images?: { data: string }[]; shots?: string[] } | null>(null);
   /** The plan page being built, so it can be ticked off once its files are applied. */
   readonly pendingPageId = signal<string | null>(null);
 
@@ -297,9 +297,9 @@ export class Store {
   }
 
   /** Opens the assistant for a new page, and sends the description straight away. */
-  newPage(description: string): void {
+  newPage(description: string, pictures?: { images: { data: string }[]; shots: string[] }): void {
     this.target.set(null);
-    this.firstRequest.set({ text: description });
+    this.firstRequest.set({ text: description, ...(pictures?.images.length ? { images: pictures.images, shots: pictures.shots } : {}) });
     this.screen.set('assist');
   }
 
