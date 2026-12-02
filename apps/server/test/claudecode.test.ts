@@ -6,6 +6,7 @@ import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Agent } from '../src/agent.ts';
 import { createApp } from '../src/app.ts';
+import { PNG } from './images.test.ts';
 import { ClaudeCodeAgent, ClaudeCodePlanner, makeCodeGuide } from '../src/claude-agent.ts';
 import { ClaudeCodeRunner, type ClaudeRunSummary, claudeInfo, cleanEnv, explainClaudeRun, findClaude, parseStreamLine } from '../src/claudecode.ts';
 import { AUTH_SKILL_DIR, SKILL_DIR } from '../src/config.ts';
@@ -286,6 +287,29 @@ describe('the assistant through Claude Code, end to end with a stand-in for the 
     } finally {
       signedIn = true;
     }
+  });
+
+  it('sends pictures inside the message, with the real type, and refuses anything that is not a picture', async () => {
+    const id = await open();
+    const png = Buffer.from(PNG, 'base64');
+    const ok = await events(await post(`/api/sessions/${id}/messages`, { text: 'Make it look like this', images: [{ data: PNG }] }));
+    const said = ok.filter((e) => e.type === 'text').map((e) => e.delta).join('');
+    assert.ok(said.includes(`I see 1 picture(s): image/png:${PNG.length}`), said);
+    assert.match(said, /Make it look like this/);
+    const run = logged().at(-1);
+    assert.ok(run.args.includes('--input-format') && run.args.includes('stream-json'));
+    assert.equal(run.pictures.length, 1);
+    assert.ok(!run.args.includes('--add-dir'), 'no folder is given to Claude Code for the picture');
+    void png;
+
+    const bad = await post(`/api/sessions/${id}/messages`, { text: 'x', images: [{ data: Buffer.from('<svg onload=alert(1)>').toString('base64') }] });
+    assert.equal(bad.status, 400);
+    assert.match((await bad.json()).error, /not a PNG, JPEG, GIF or WebP/);
+    const many = await post(`/api/sessions/${id}/messages`, { text: 'x', images: Array.from({ length: 5 }, () => ({ data: PNG })) });
+    assert.equal(many.status, 400);
+
+    const onlyPicture = await events(await post(`/api/sessions/${id}/messages`, { images: [{ data: PNG }] }));
+    assert.match(onlyPicture.filter((e) => e.type === 'text').map((e) => e.delta).join(''), /Please look at the attached picture/);
   });
 
   it('shows one set of questions even when the assistant asks twice in a turn', async () => {

@@ -1,3 +1,4 @@
+import { ImagesSchema, MAX_IMAGE_BYTES, checkImages, type ImageInput } from './images.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -92,10 +93,17 @@ const SettingsBody = z.object({
   autoLearn: z.boolean().optional(),
   ccModel: z.string().max(100).regex(/^[A-Za-z0-9._\-\[\]]*$/).optional(),
 });
+/** The message with its checked pictures. Pictures with no words get a plain sentence, so the assistant knows what to do with them. */
+function withPictures<T extends { text?: string }>(body: T, images: ImageInput[]): T & { images?: ImageInput[] } {
+  if (!images.length) return { ...body, images: undefined };
+  return { ...body, text: body.text?.trim() ? body.text : 'Please look at the attached picture.', images };
+}
 const MessageBody = z.object({
   text: z.string().max(20_000).optional(),
   answer: z.object({ toolUseId: z.string(), content: z.string().max(50_000) }).optional(),
   quick: z.boolean().optional(),
+  /** Pictures (base64) to show the assistant. Checked by checkImages: real type, size and count. */
+  images: ImagesSchema.optional(),
 });
 const SourceSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('package'), projectPath: z.string().min(1), package: z.string().min(1).max(214) }),
@@ -145,7 +153,9 @@ export function createApp(deps: AppDeps) {
   app.disable('x-powered-by');
   const smallJson = express.json({ limit: '2mb' });
   const themeJson = express.json({ limit: '6mb' });
-  app.use((req, res, next) => (req.path.startsWith('/mcp/') ? next() : req.path.startsWith('/api/projects/theme/') ? themeJson(req, res, next) : smallJson(req, res, next)));
+  // A message with pictures: up to MAX_IMAGES of MAX_IMAGE_BYTES each, as base64.
+  const imageJson = express.json({ limit: `${Math.ceil((MAX_IMAGE_BYTES * 4 * 4) / 3 / 1024 / 1024) + 2}mb` });
+  app.use((req, res, next) => (req.path.startsWith('/mcp/') ? next() : req.path.startsWith('/api/projects/theme/') ? themeJson(req, res, next) : /^\/api\/(sessions|plans)\/[^/]+\/messages$/.test(req.path) ? imageJson(req, res, next) : smallJson(req, res, next)));
 
   // Only this machine may talk to the server. This also blocks DNS-rebinding from other websites.
   app.use((req, res, next) => {
@@ -430,6 +440,11 @@ export function createApp(deps: AppDeps) {
     }
     const body = parse(MessageBody, req.body, res);
     if (!body) return;
+    const pictures = checkImages(body.images);
+    if (!pictures.ok) {
+      res.status(400).json({ error: pictures.message });
+      return;
+    }
     if (session.busy) {
       res.status(409).json({ error: 'Launchpad is still working on the last message.' });
       return;
@@ -437,6 +452,10 @@ export function createApp(deps: AppDeps) {
     const assistant = await resolveAssistant();
     if (!assistant.ok) {
       res.status(400).json({ error: assistant.message });
+      return;
+    }
+    if (pictures.images.length && assistant.kind !== 'claude-code') {
+      res.status(400).json({ error: 'Pictures need the assistant to run through Claude Code. Remove the pictures, or open Settings.' });
       return;
     }
 
@@ -452,8 +471,8 @@ export function createApp(deps: AppDeps) {
 
     session.busy = true;
     try {
-      if (assistant.kind === 'claude-code' && deps.claude) await deps.claude.agent.runTurn(session, body, emit, ac.signal);
-      else await deps.agent.runTurn(session, body, emit, ac.signal);
+      if (assistant.kind === 'claude-code' && deps.claude) await deps.claude.agent.runTurn(session, withPictures(body, pictures.images), emit, ac.signal);
+      else await deps.agent.runTurn(session, withPictures(body, pictures.images), emit, ac.signal);
     } finally {
       stopPing();
       session.busy = false;
@@ -672,6 +691,11 @@ export function createApp(deps: AppDeps) {
     }
     const body = parse(MessageBody, req.body, res);
     if (!body) return;
+    const pictures = checkImages(body.images);
+    if (!pictures.ok) {
+      res.status(400).json({ error: pictures.message });
+      return;
+    }
     if (session.busy) {
       res.status(409).json({ error: 'Launchpad is still working on the last message.' });
       return;
@@ -681,11 +705,15 @@ export function createApp(deps: AppDeps) {
       res.status(400).json({ error: `${assistant.message} Or use the quick start without AI.` });
       return;
     }
+    if (pictures.images.length && assistant.kind !== 'claude-code') {
+      res.status(400).json({ error: 'Pictures need the assistant to run through Claude Code. Remove the pictures, or open Settings.' });
+      return;
+    }
     session.busy = true;
     try {
       await streamJob<PlannerEvent>(
         res,
-        (emit, signal) => (assistant.kind === 'claude-code' && deps.claude ? deps.claude.planner.runTurn(session, body, emit, signal) : deps.planner.runTurn(session, body, emit, signal)),
+        (emit, signal) => (assistant.kind === 'claude-code' && deps.claude ? deps.claude.planner.runTurn(session, withPictures(body, pictures.images), emit, signal) : deps.planner.runTurn(session, withPictures(body, pictures.images), emit, signal)),
         (e) => ({ type: 'error', message: e instanceof Error ? e.message : 'Something went wrong.' }),
       );
     } finally {

@@ -33,6 +33,8 @@ Open Launchpad from the address it prints. If Claude Code is not installed or no
 
 The assistant starts straight away with sensible defaults (**quick mode**, which skips the questions and the spec). Tick **Ask me questions first** under the box for a slower, more careful run. Either way you review a diff before anything is written.
 
+**Pictures:** paste a screenshot into the box, drag one onto it, or press **Attach picture** (up to 4 pictures, PNG, JPEG, GIF or WebP, 4 MB each). The assistant looks at them with your next message, for example "make it look like this" or "why does this look wrong". Pictures are sent to Claude Code only and are never saved into your project.
+
 ### First-run welcome
 
 When Launchpad opens and Claude Code is not ready, the Welcome screen checks whether it is installed (and shows the install command if not), then runs Claude Code's own sign-in (`claude auth login`), which opens the normal sign-in in the browser. Launchpad never sees or stores the sign-in. **Not now** skips it.

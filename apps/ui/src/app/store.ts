@@ -4,7 +4,7 @@ import type { AutoLearnInfo, Health, PageInfo, ProjectInfo, Settings, SkillSumma
 import { addRecent, folderName, loadRecents, parentOf, saveRecents } from './core/recent';
 
 /** The server API this page was written for. Keep in step with API_LEVEL in apps/server/src/config.ts. */
-export const EXPECTED_API_LEVEL = 10;
+export const EXPECTED_API_LEVEL = 11;
 
 /** True when the running server is older than this page (for example, the page was rebuilt but Launchpad was not restarted). */
 export function needsRestart(health: { apiLevel?: number }): boolean {

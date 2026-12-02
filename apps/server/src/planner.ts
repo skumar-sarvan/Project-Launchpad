@@ -1,5 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
+import type { ImageInput } from './images.ts';
 import { type ModelCaller, friendlyError } from './modelcall.ts';
 import { PAGE_KINDS, PlanSchema, type Plan, tidyPlan } from './plan.ts';
 import { normaliseAngularVersion, validateName, SetupError, RECOMMENDED_ANGULAR } from './scaffold.ts';
@@ -18,6 +19,8 @@ export type PlannerEvent =
 
 export interface PlannerInput {
   text?: string;
+  /** Pictures from the developer for this message (checked by images.ts). Only Claude Code can look at them. */
+  images?: ImageInput[];
   answer?: { toolUseId: string; content: string };
 }
 

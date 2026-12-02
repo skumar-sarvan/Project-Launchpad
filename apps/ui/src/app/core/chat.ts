@@ -9,6 +9,8 @@ interface Base {
 export interface UserItem extends Base {
   kind: 'user';
   text: string;
+  /** Pictures that went with the message (data addresses, for looking at). */
+  images?: string[];
 }
 export interface AssistantItem extends Base {
   kind: 'assistant';

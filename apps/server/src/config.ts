@@ -9,7 +9,7 @@ export const VERSION = '0.7.0';
  * so a page that is newer than the running server says "restart Launchpad" instead of showing a confusing error.
  * Keep in step with EXPECTED_API_LEVEL in apps/ui/src/app/store.ts.
  */
-export const API_LEVEL = 10;
+export const API_LEVEL = 11;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { libraryPacks } from './skills.ts';
 import type Anthropic from '@anthropic-ai/sdk';
+import type { ImageInput } from './images.ts';
 import type { Guard } from './guard.ts';
 import type { Knowledge } from './knowledge.ts';
 import { ModelCaller, friendlyError, type CreateClient } from './modelcall.ts';
@@ -50,6 +51,8 @@ export interface AgentDeps {
 
 export interface UserInput {
   text?: string;
+  /** Pictures from the developer for this message (checked by images.ts). Only Claude Code can look at them. */
+  images?: ImageInput[];
   /** The developer's structured answer to the pending step (the form, or approval of the spec). */
   answer?: { toolUseId: string; content: string };
   /** Quick mode: no questions and no spec. The assistant uses sensible defaults and goes straight to proposing files. */

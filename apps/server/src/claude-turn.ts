@@ -1,3 +1,4 @@
+import type { ImageInput } from './images.ts';
 import { type ClaudeCodeRunner, type ClaudeRunSummary, explainClaudeRun } from './claudecode.ts';
 import type { McpHub, McpResult, McpTool } from './mcp.ts';
 
@@ -36,6 +37,8 @@ export interface TurnOptions {
   hub: McpHub;
   system: string;
   prompt: string;
+  /** Pictures that go with the prompt. */
+  images?: ImageInput[];
   resume?: string | null;
   persist?: boolean;
   model?: string;
@@ -78,6 +81,7 @@ export async function runClaudeTurn(o: TurnOptions): Promise<TurnOutcome> {
     const summary = await o.runner.run({
       system: o.system,
       prompt: o.prompt,
+      images: o.images,
       resume: o.resume,
       mcpUrl: registration.url,
       model: o.model,

@@ -11,10 +11,17 @@ const flag = (name) => {
 let prompt = '';
 process.stdin.setEncoding('utf8');
 for await (const chunk of process.stdin) prompt += chunk;
+// Pictures arrive as one structured message instead of plain text.
+let pictures = [];
+if (flag('--input-format') === 'stream-json') {
+  const parts = JSON.parse(prompt.trim().split('\n')[0]).message.content;
+  pictures = parts.filter((p) => p.type === 'image').map((p) => p.source.media_type + ':' + p.source.data.length);
+  prompt = parts.filter((p) => p.type === 'text').map((p) => p.text).join('\n');
+}
 
 const log = process.env.FAKE_CLAUDE_LOG;
 if (log) {
-  fs.appendFileSync(log, JSON.stringify({ args, prompt, apiKeyInEnv: !!process.env.ANTHROPIC_API_KEY, system: fs.readFileSync(flag('--system-prompt-file'), 'utf8').slice(0, 600), cwd: process.cwd() }) + '\n');
+  fs.appendFileSync(log, JSON.stringify({ args, prompt, pictures, apiKeyInEnv: !!process.env.ANTHROPIC_API_KEY, system: fs.readFileSync(flag('--system-prompt-file'), 'utf8').slice(0, 600), cwd: process.cwd() }) + '\n');
 }
 
 const url = JSON.parse(fs.readFileSync(flag('--mcp-config'), 'utf8')).mcpServers.launchpad.url;
@@ -71,6 +78,9 @@ if (prompt.includes('LIST-TOOLS')) {
 } else if (prompt.includes('GUIDE-ME')) {
   await call('save_skill_guide', { summary: 'A guide.', selectionGuide: '| I need | Use |\n| --- | --- |\n| A button | x-button |', conventions: 'Import it.', fieldMapping: '', rules: ['Use x-button.'], gaps: [] });
   say('saved');
+  done();
+} else if (pictures.length) {
+  say('I see ' + pictures.length + ' picture(s): ' + pictures.join(',') + ' | words: ' + prompt.slice(-60));
   done();
 } else {
   say('A plain answer.');

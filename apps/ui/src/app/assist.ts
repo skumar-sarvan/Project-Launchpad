@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { Changes } from './changes';
+import { Attachments } from './core/attachments';
 import { ApiError, ApiService } from './core/api.service';
 import { type ChatItem, type ProposalOutcome, formatElapsed } from './core/chat';
 import { MarkdownPipe } from './core/markdown.pipe';
@@ -134,6 +135,54 @@ type Tab = 'changes' | 'preview' | 'history';
       outline: 0;
       resize: none;
       background: none;
+    }
+    .composer.drop {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .pics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 2px 0 8px;
+    }
+    .pic {
+      position: relative;
+    }
+    .pic img {
+      display: block;
+      width: 64px;
+      height: 64px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    .pic button {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--panel);
+      color: var(--ink);
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .u .shots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .u .shots img {
+      max-width: 160px;
+      max-height: 120px;
+      border-radius: 8px;
+      cursor: zoom-in;
     }
     .cbar {
       display: flex;
@@ -353,7 +402,14 @@ type Tab = 'changes' | 'preview' | 'history';
 
           @for (item of items(); track item.id) {
             @switch (item.kind) {
-              @case ('user') { <div class="u">{{ item.text }}</div> }
+              @case ('user') {
+                <div class="u">
+                  @if (item.images?.length) {
+                    <div class="shots">@for (src of item.images; track $index) { <img [src]="src" alt="A picture you attached" /> }</div>
+                  }
+                  {{ item.text }}
+                </div>
+              }
               @case ('assistant') { <div class="a md" [innerHTML]="item.text | md"></div> }
               @case ('error') { <div class="notice bad" role="alert">{{ item.text }}</div> }
               @case ('ask') { <lp-questions [item]="item" (answer)="answer(item, $event.content)" /> }
@@ -389,7 +445,7 @@ type Tab = 'changes' | 'preview' | 'history';
           <div #bottom></div>
         </div>
 
-        <form class="composer" (ngSubmit)="sendDraft()">
+        <form class="composer" [class.drop]="dragging()" (ngSubmit)="sendDraft()" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
           @if (menu(); as m) {
             <div class="pop" role="listbox">
               @if (m.kind === 'page') {
@@ -408,16 +464,28 @@ type Tab = 'changes' | 'preview' | 'history';
               }
             </div>
           }
+          @if (pics.count()) {
+            <div class="pics">
+              @for (p of pics.items(); track p.id) {
+                <div class="pic"><img [src]="p.url" [alt]="p.name" /><button type="button" [attr.aria-label]="'Remove ' + p.name" (click)="pics.remove(p.id)">×</button></div>
+              }
+            </div>
+          }
+          @if (pics.problem()) { <div class="notice bad" role="alert" style="margin-bottom: 6px">{{ pics.problem() }}</div> }
           <label class="sr" for="prompt">Your request</label>
-          <textarea id="prompt" name="prompt" [placeholder]="placeholder()" [ngModel]="draft()" (ngModelChange)="draft.set($event)" [disabled]="busy() || !store.ready()" (keydown)="onKey($event)"></textarea>
+          <textarea id="prompt" name="prompt" [placeholder]="placeholder()" [ngModel]="draft()" (ngModelChange)="draft.set($event)" [disabled]="busy() || !store.ready()" (keydown)="onKey($event)" (paste)="onPaste($event)"></textarea>
           <div class="cbar">
             <button type="button" class="btn sm ghost" title="Switch to another page" (click)="insert('@')">&#64; Page</button>
             <button type="button" class="btn sm ghost" title="Pick a ready-made change" (click)="insert('/')">/ Action</button>
+            @if (canAttach()) {
+              <button type="button" class="btn sm ghost" title="Attach a picture. You can also paste or drop one here." [disabled]="busy() || pics.full()" (click)="fileInput.click()">Attach picture</button>
+              <input #fileInput type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden (change)="onPicked($event)" />
+            }
             <label title="Off: the assistant starts straight away with sensible defaults. On: it asks you questions first.">
               <input type="checkbox" [checked]="askFirst()" (change)="askFirst.set(!askFirst())" /> Ask me questions first
             </label>
             <span class="sp"></span>
-            <button type="submit" class="btn pri" [disabled]="busy() || !store.ready() || !draft().trim()">Send</button>
+            <button type="submit" class="btn pri" [disabled]="busy() || !store.ready() || (!draft().trim() && !pics.count())">Send</button>
           </div>
         </form>
       </section>
@@ -564,6 +632,10 @@ export class Assist implements OnDestroy {
   protected readonly tokens = signal({ input: 0, output: 0 });
   protected readonly draft = signal('');
   protected readonly askFirst = signal(false);
+  protected readonly pics = new Attachments();
+  protected readonly dragging = signal(false);
+  /** Pictures can only go to the assistant when it runs through Claude Code. */
+  protected readonly canAttach = computed(() => this.store.settings()?.assistant.kind === 'claude-code');
   protected readonly tab = signal<Tab>('changes');
   protected readonly progress = signal<{ label: string; secs: number; done: boolean }[]>([]);
   protected readonly history = signal<HistoryEntry[]>([]);
@@ -787,20 +859,54 @@ export class Assist implements OnDestroy {
     }
   }
 
-  protected async sendDraft(): Promise<void> {
-    const text = this.draft().trim();
-    if (!text || this.busy()) return;
-    this.draft.set('');
-    this.sent.push(text);
-    this.recall = -1;
-    const t = this.store.target();
-    await this.send(t ? `${t.name}: ${text}` : text, t ? editPrompt(t, text) : text);
+  /** A picture pasted into the box (a screenshot, or a copied image) is attached. Pasted words go in as usual. */
+  protected async onPaste(event: ClipboardEvent): Promise<void> {
+    if (!this.canAttach()) return;
+    const files = Array.from(event.clipboardData?.files ?? []);
+    if (!files.some((f) => f.type.startsWith('image/'))) return;
+    event.preventDefault();
+    await this.pics.addFrom(files);
   }
 
-  private async send(shown: string, text: string): Promise<void> {
+  protected onDragOver(event: DragEvent): void {
+    if (!this.canAttach() || !Array.from(event.dataTransfer?.types ?? []).includes('Files')) return;
+    event.preventDefault();
+    this.dragging.set(true);
+  }
+
+  protected async onDrop(event: DragEvent): Promise<void> {
+    this.dragging.set(false);
+    if (!this.canAttach()) return;
+    const files = event.dataTransfer?.files;
+    if (!files?.length) return;
+    event.preventDefault();
+    await this.pics.addFrom(files);
+  }
+
+  protected async onPicked(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    await this.pics.addFrom(input.files);
+    input.value = '';
+  }
+
+  protected async sendDraft(): Promise<void> {
+    const typed = this.draft().trim();
+    const images = this.pics.payload();
+    if ((!typed && !images.length) || this.busy()) return;
+    const text = typed || 'Please look at the attached picture.';
+    const shots = this.pics.urls();
+    this.draft.set('');
+    this.pics.clear();
+    if (typed) this.sent.push(typed);
+    this.recall = -1;
+    const t = this.store.target();
+    await this.send(t ? `${t.name}: ${text}` : text, t ? editPrompt(t, text) : text, images, shots);
+  }
+
+  private async send(shown: string, text: string, images: { data: string }[] = [], shots: string[] = []): Promise<void> {
     if (this.busy()) return;
-    this.push({ kind: 'user', text: shown });
-    await this.run({ text, quick: !this.askFirst() });
+    this.push({ kind: 'user', text: shown, ...(shots.length ? { images: shots } : {}) });
+    await this.run({ text, quick: !this.askFirst(), ...(images.length ? { images } : {}) });
   }
 
   protected async answer(item: ChatItem, content: string, summary?: string): Promise<void> {
@@ -826,7 +932,7 @@ export class Assist implements OnDestroy {
     this.stepStarted = now;
   }
 
-  private async run(body: { text?: string; answer?: { toolUseId: string; content: string }; quick?: boolean }): Promise<void> {
+  private async run(body: { text?: string; answer?: { toolUseId: string; content: string }; quick?: boolean; images?: { data: string }[] }): Promise<void> {
     const sessionId = this.store.sessionId();
     if (!sessionId) return;
     this.busy.set(true);

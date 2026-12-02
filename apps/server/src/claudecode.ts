@@ -1,3 +1,4 @@
+import { userMessageWithImages, type ImageInput } from './images.ts';
 import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -259,6 +260,8 @@ export interface ClaudeRunOptions {
   system: string;
   /** What the developer said (sent on standard input, so its size does not matter). */
   prompt: string;
+  /** Pictures that go with the prompt. They are sent inside the message, never as files. */
+  images?: ImageInput[];
   /** Carry on an earlier Claude Code conversation. */
   resume?: string | null;
   /** The local MCP address that offers Launchpad's tools. */
@@ -327,6 +330,8 @@ export class ClaudeCodeRunner {
     const args = [
       ...(this.cfg.leadingArgs ?? []),
       '-p',
+      // Pictures can only be sent as a structured message. Plain text stays the way it was.
+      ...(o.images?.length ? ['--input-format', 'stream-json'] : []),
       '--output-format', 'stream-json',
       '--verbose',
       '--include-partial-messages',
@@ -396,7 +401,7 @@ export class ClaudeCodeRunner {
           resolve();
         });
         child.stdin?.on('error', () => undefined);
-        child.stdin?.end(o.prompt, 'utf8');
+        child.stdin?.end(o.images?.length ? `${JSON.stringify(userMessageWithImages(o.prompt, o.images))}\n` : o.prompt, 'utf8');
       });
     } finally {
       fs.rmSync(systemFile, { force: true });
